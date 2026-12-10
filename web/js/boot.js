@@ -53,3 +53,14 @@ window.folioBack = () => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#ed').classList.contains('hide') && TAB === 'store') renderStore() });
   if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
+
+// ---------- dialogs: text boxes grow with their text (up to a cap, then scroll); buttons always stay visible ----------
+function autoSize(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px' }
+function fitModalUI() {
+  const b = $('#mbody'); if ($('#mod').classList.contains('hide')) return;
+  b.querySelectorAll('textarea').forEach(autoSize);
+  $('#mbox').classList.toggle('scrolls', b.scrollHeight > b.clientHeight + 1);
+}
+new MutationObserver(() => requestAnimationFrame(fitModalUI)).observe($('#mbody'), { childList: true, subtree: true });
+$('#mbody').addEventListener('input', ev => { if (ev.target.tagName === 'TEXTAREA') { autoSize(ev.target); $('#mbox').classList.toggle('scrolls', $('#mbody').scrollHeight > $('#mbody').clientHeight + 1) } });
+window.addEventListener('resize', () => requestAnimationFrame(fitModalUI));

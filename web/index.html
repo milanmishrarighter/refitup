@@ -140,15 +140,18 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
 
 /* ---------- dialogs ---------- */
-#mod{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:50;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);animation:fade .16s ease}
-#mbox{background:var(--p1);border-radius:24px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:pop .2s cubic-bezier(.2,.8,.2,1)}
-#mbox h3{margin:0;padding:22px 22px 0;font-size:19px;font-weight:650;letter-spacing:-.01em}
-#mbody{padding:16px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#mod{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:50;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);animation:fade .16s ease}
+#mbox{background:var(--p1);border-radius:24px;width:min(460px,100%);max-height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:pop .2s cubic-bezier(.2,.8,.2,1)}
+#mbox h3{flex:none;margin:0;padding:22px 22px 0;font-size:19px;font-weight:650;letter-spacing:-.01em}
+#mbody{flex:1 1 auto;min-height:0;padding:16px 22px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px}
 #mbody .stk{display:flex;flex-direction:column;gap:16px}
-#mact{display:flex;gap:8px;justify-content:flex-end;padding:4px 22px 20px;flex-wrap:wrap}
+#mbody>*,#mbody .stk>*{flex:none}
+#mbody textarea{resize:none;max-height:min(32vh,240px);overflow-y:auto}
+#mact{flex:none;display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 20px;flex-wrap:wrap;border-top:1px solid transparent;transition:border-color .15s}
+#mbox.scrolls #mact{border-top-color:var(--ln)}
 #mact:empty{display:none}
 @media (max-width:520px){
- #mod{place-items:end stretch;padding:calc(var(--sat) + 40px) 0 0}
+ #mod{align-items:flex-end;justify-content:stretch;padding:calc(var(--sat) + 24px) 0 0}
  #mbox{width:100%;border-radius:24px 24px 0 0;padding-bottom:var(--sab);animation:up .24s cubic-bezier(.2,.8,.2,1)}
  #mact .btn{flex:1}
 }
