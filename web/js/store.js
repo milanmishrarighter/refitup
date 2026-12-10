@@ -44,7 +44,7 @@ async function renderStore() {
   const list = SQ ? all.filter(e => [e.note, e.body, e.url, e.og && e.og.title, e.og && e.og.desc, e.og && e.og.site].join(' ').toLowerCase().includes(SQ)) : all;
   $('#scount').textContent = all.length ? `${all.length} saved · newest first` : 'Links, screenshots and notes to come back to';
   const f = $('#feed'); f.innerHTML = '';
-  if (!all.length) { f.innerHTML = `<div class="empty"><b>Nothing saved yet</b>Tap <b style="display:inline;color:var(--ac)">Add</b>, or press <b style="display:inline">Share → Folio</b> in any app.</div>`; return }
+  if (!all.length) { f.innerHTML = `<div class="empty"><b>Nothing saved yet</b>Tap <b style="display:inline;color:var(--ac)">Add</b>, or press <b style="display:inline">Share → ref-u-up</b> in any app.</div>`; return }
   if (!list.length) { f.innerHTML = `<div class="empty">No matches.</div>`; return }
   let last = '';
   for (const en of list) {
@@ -196,7 +196,7 @@ async function compose(opts = {}) {
   }
   draw();
   const finish = () => { if (opts.share) { if (NATIVE && FolioNative.close) FolioNative.close(); else location.replace(location.pathname) } };
-  modal(ed ? 'Edit reference' : opts.share ? 'Save to Folio' : 'New reference', body, [
+  modal(ed ? 'Edit reference' : opts.share ? 'Save to ref-u-up' : 'New reference', body, [
     { t: 'Cancel', f: () => { finish() } },
     {
       t: 'Save', pri: 1, f: async () => {
@@ -206,7 +206,7 @@ async function compose(opts = {}) {
         if (st.kind === 'image' && !st.imgs.length) { toast('Add an image first'); return false }
         const now = Date.now(); const en = { id: ed ? ed.id : uid(), kind: st.kind, created: ed ? ed.created : now, updated: now, note: (st.note || '').trim(), url: st.kind === 'link' ? st.url : '', body: st.kind === 'image' ? '' : (st.body || '').trim(), imgs: st.kind === 'image' ? st.imgs : [], og: st.kind === 'link' ? st.og : null };
         await dbPut('entries', en); window.syncSoon && syncSoon();
-        if (opts.share) { toast('Saved to Folio'); setTimeout(finish, 700); return }
+        if (opts.share) { toast('Saved to ref-u-up'); setTimeout(finish, 700); return }
         toast(ed ? 'Updated' : 'Saved'); renderStore(); if (ed) openEntry(en.id);
       }
     }]);

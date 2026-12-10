@@ -1,6 +1,6 @@
 // ============ boot ============
 const SITE_URL = 'https://milanmishrarighter.github.io/refitup/';
-const APK_URL = 'https://github.com/milanmishrarighter/refitup/releases/latest/download/Folio.apk';
+const APK_URL = 'https://github.com/milanmishrarighter/refitup/releases/latest/download/ref-u-up.apk';
 const SHARE_MODE = new URLSearchParams(location.search).has('share');
 
 function moreMenu() {
@@ -8,13 +8,13 @@ function moreMenu() {
     ['Sync', '<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/>', () => syncSettings()],
     ['Restore a booklet backup', '<path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v3h16v-3"/>', () => $('#fBak').click()],
     NATIVE ? ['Open the website', ICN.open, () => openLink(SITE_URL)] : ['Get the Android app', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', () => openLink(APK_URL)],
-    ['About Folio', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', about],
+    ['About ref-u-up', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', about],
   ];
-  menu('Folio', items);
+  menu('ref-u-up', items);
 }
 function about() {
-  modal('About Folio', `<p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Print</b> makes print-ready saddle-stitch booklets: big (8.5″ × 11″) or small (5.5″ × 8.5″), exported as PDF with bleed and trim at 300 dpi.</p>
-  <p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Store</b> keeps references — links, screenshots, text. On Android, tap <b>Share → Folio</b> in any app. Open any entry and tap <b>Send to Print</b> to put it in a booklet.</p>
+  modal('About ref-u-up', `<p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Print</b> makes print-ready saddle-stitch booklets: big (8.5″ × 11″) or small (5.5″ × 8.5″), exported as PDF with bleed and trim at 300 dpi.</p>
+  <p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Store</b> keeps references — links, screenshots, text. On Android, tap <b>Share → ref-u-up</b> in any app. Open any entry and tap <b>Send to Print</b> to put it in a booklet.</p>
   <p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Tips</b><br>Draw with the S Pen (pressure-sensitive; fingers are ignored once a pen is used) · pinch to zoom · two fingers on an item to scale &amp; rotate · double-tap text or drawings to edit.</p>`, [{ t: 'Close', pri: 1 }]);
 }
 document.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', moreMenu));

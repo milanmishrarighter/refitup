@@ -25,11 +25,11 @@ jobs:
           export VERSION_CODE=$(( ${{ github.run_number }} + 2 ))
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk Folio.apk
+          cp app/build/outputs/apk/release/app-release.apk ref-u-up.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Folio-apk
-          path: Folio.apk
+          name: ref-u-up-apk
+          path: ref-u-up.apk
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,7 +39,7 @@ jobs:
             echo "::warning::FOLIO_SIGNING secret is missing - APK built with a throwaway key and not published."
             exit 0
           fi
-          gh release create "v2.0.$VERSION_CODE" Folio.apk \
-            --title "Folio 2.0.$VERSION_CODE" \
-            --notes "Built from ${GITHUB_SHA::7}. Install Folio.apk on your phone; it updates the existing app." \
+          gh release create "v2.0.$VERSION_CODE" ref-u-up.apk \
+            --title "ref-u-up 2.0.$VERSION_CODE" \
+            --notes "Built from ${GITHUB_SHA::7}. Install ref-u-up.apk on your phone; it updates the existing app." \
             --target "$GITHUB_SHA" --latest

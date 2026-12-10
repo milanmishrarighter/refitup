@@ -1,10 +1,10 @@
-# Folio
+# ref-u-up
 
 Print-ready booklets and a store for your references — as an Android app and a website, kept in sync.
 
 - **Print** — saddle-stitch booklets from a big (8.5″ × 11″) or small (5.5″ × 8.5″) template; images, text,
   shapes and pressure-sensitive pen drawings; 300 dpi PDF export with bleed and trim boxes.
-- **Store** — links, screenshots and text you want to keep. On Android, *Share → Folio* from any app.
+- **Store** — links, screenshots and text you want to keep. On Android, *Share → ref-u-up* from any app.
   Any entry can be sent to a booklet.
 - **Sync** — through a private GitHub repo you own (e.g. `folio-data`), using a fine-grained token entered
   once per device. Each sync is one commit; the newest edit of a booklet or entry wins.
@@ -16,7 +16,7 @@ Print-ready booklets and a store for your references — as an Android app and a
 - `app/` — Android shell (Kotlin, WebView): file save/share, clipboard, back button, share window (`ShareActivity`),
   native link previews (`LinkPreview.kt`).
 - `.github/workflows/` — `pages.yml` publishes `web/`; `android.yml` builds a signed APK and publishes it as a release
-  (`releases/latest/download/Folio.apk`).
+  (`releases/latest/download/ref-u-up.apk`).
 
 ## Build locally
 

@@ -61,7 +61,7 @@ async function syncOnce() {
   try { head = (await gh(`/git/ref/heads/${SC.branch}`)).object.sha }
   catch (e) {
     if (e.status !== 404 && e.status !== 409) throw e; // brand-new empty repo: create the first commit
-    await gh(`/contents/folio/README.md`, { method: 'PUT', body: { message: 'Set up Folio sync', content: await b64OfText('# Folio data\n\nSynced booklets and saved references. Managed by the Folio app — avoid editing by hand.\n'), branch: SC.branch } });
+    await gh(`/contents/folio/README.md`, { method: 'PUT', body: { message: 'Set up ref-u-up sync', content: await b64OfText('# ref-u-up data\n\nSynced booklets and saved references. Managed by the ref-u-up app — avoid editing by hand.\n'), branch: SC.branch } });
     head = (await gh(`/git/ref/heads/${SC.branch}`)).object.sha;
   }
   const commit = await gh(`/git/commits/${head}`);
@@ -152,7 +152,7 @@ function syncSettings() {
   <details style="font-size:13.5px;color:var(--mu);line-height:1.6"${connected ? '' : ' open'}><summary style="cursor:pointer;color:var(--ink);font-weight:600">How to get a token</summary>
   <ol style="margin:8px 0 0;padding-left:20px">
    <li>On github.com open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> and tap <b>Generate new token</b>.</li>
-   <li>Name it “Folio”, pick an expiry (up to 1 year, or none).</li>
+   <li>Name it “ref-u-up”, pick an expiry (up to 1 year, or none).</li>
    <li><b>Repository access → Only select repositories →</b> your data repo.</li>
    <li><b>Permissions → Repository permissions → Contents → Read and write.</b></li>
    <li>Generate, copy, and paste it above. Do this once on each device.</li></ol></details>`;

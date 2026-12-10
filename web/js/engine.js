@@ -502,7 +502,7 @@ function buildPdf(jpgs,pw,ph,W,H,b,title){const enc=new TextEncoder();const part
   obj(po,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(W)} ${f(H)}] /BleedBox [0 0 ${f(W)} ${f(H)}] /TrimBox [${f(b)} ${f(b)} ${f(W-b)} ${f(H-b)}] /Resources << /XObject << /Im0 ${io} 0 R >> >> /Contents ${co} 0 R >>`);
   const cs=`q ${f(W)} 0 0 ${f(H)} 0 0 cm /Im0 Do Q`;obj(co,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
   off[io]=pos;add(`${io} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pw} /Height ${ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.size} >>\nstream\n`);add(jb);add('\nendstream\nendobj\n')});
- const t=(title||'Booklet').replace(/[()\\]/g,'');obj(info,`<< /Title (${t}) /Creator (Folio Booklets) /Producer (Folio Booklets) >>`);
+ const t=(title||'Booklet').replace(/[()\\]/g,'');obj(info,`<< /Title (${t}) /Creator (ref-u-up) /Producer (ref-u-up) >>`);
  const xref=pos;let s=`xref\n0 ${info+1}\n0000000000 65535 f \n`;for(let i=1;i<=info;i++)s+=String(off[i]).padStart(10,'0')+' 00000 n \n';
  s+=`trailer\n<< /Size ${info+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;add(s);return new Blob(parts,{type:'application/pdf'})}
 const fileWait=new Map();window.__folioFileDone=(id,ok)=>{const f=fileWait.get(id);if(f){fileWait.delete(id);f(ok)}};
@@ -519,7 +519,7 @@ function fallbackSave(name,blob){const u=URL.createObjectURL(blob);const a=docum
 async function backup(p){toast('Preparing backup…');const ids=new Set();p.pages.forEach(pg=>pg.els.forEach(e=>e.type==='image'&&ids.add(e.img)));const images={};
  for(const id of ids){const r=await dbGet('images',id);if(r)images[id]={w:r.w,h:r.h,name:r.name,data:await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(r.blob)})}}
  const json=JSON.stringify({app:'folio-booklets',v:1,project:p,images});await saveFile((p.name||'booklet').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.folio.json',new Blob([json],{type:'application/json'}))}
-$('#fBak').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='folio-booklets')throw 0;for(const [id,im] of Object.entries(o.images||{})){const blob=await (await fetch(im.data)).blob();await dbPut('images',{id,blob,w:im.w,h:im.h,name:im.name})}const p=o.project;const ex=await dbGet('projects',p.id);if(ex){p.id=uid();p.name+=' (restored)'}await dbPut('projects',p);toast('Restored '+p.name);showHome()}catch(e){toast('That file isn’t a Folio backup')}});
+$('#fBak').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='folio-booklets')throw 0;for(const [id,im] of Object.entries(o.images||{})){const blob=await (await fetch(im.data)).blob();await dbPut('images',{id,blob,w:im.w,h:im.h,name:im.name})}const p=o.project;const ex=await dbGet('projects',p.id);if(ex){p.id=uid();p.name+=' (restored)'}await dbPut('projects',p);toast('Restored '+p.name);showHome()}catch(e){toast('That file isn’t a ref-u-up backup')}});
 
 // ============ projects / home ============
 function newProject(name,size,pages,safe){const p={id:uid(),name,size,safe,pages:[],pn:{on:false,pos:'bottom',align:'outside',font:'Inter',size:9,weight:400,color:'#333333'},created:Date.now(),updated:Date.now()};for(let i=0;i<pages;i++)p.pages.push({id:uid(),bg:'#ffffff',els:[]});return p}

@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Folio</title>
+<title>ref-u-up</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-/* Folio — quiet, minimal booklet maker. Paper-white surfaces, ink text, one coral accent. */
+/* ref-u-up — quiet, minimal booklet maker. Paper-white surfaces, ink text, one coral accent. */
 :root{
  --bg:#f4f4f2;--p1:#ffffff;--p2:#f2f2f0;--p3:#e9e9e6;--ln:#e6e6e2;--ln2:#d6d6d1;
  --ink:#17171a;--mu:#76767e;--ac:#f2643c;--ac2:#e2532b;--on-ac:#ffffff;--ac-soft:#f2643c1a;
@@ -52,8 +53,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu
 /* ---------- home ---------- */
 #home{position:fixed;inset:0;overflow:auto;background:var(--p1);padding:calc(var(--sat) + 18px) calc(var(--sar) + 20px) calc(var(--sab) + 110px) calc(var(--sal) + 20px)}
 .hhead{display:flex;align-items:center;gap:8px;max-width:1100px;margin:6px auto 6px}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--ac);display:grid;place-items:center;color:var(--on-ac)}
-.logo .ic{width:20px;height:20px;stroke-width:1.8}
+.logo{width:36px;height:36px;border-radius:10px;background:#000;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.logo::after{content:"";width:13px;height:13px;background:#FF5F1F}
 .hhead .sp{flex:1}
 .htitle{max-width:1100px;margin:18px auto 20px}
 .htitle h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.03em;font-weight:700}
@@ -255,7 +256,7 @@ body.share #mod{animation:none}
 
 <div id="home">
   <div class="hhead">
-    <div class="logo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5c3-1 5-1 8 1v14c-3-2-5-2-8-1zM20 5c-3-1-5-1-8 1v14c3-2 5-2 8-1z"/></svg></div>
+    <div class="logo" aria-label="ref-u-up"></div>
     <div class="sp"></div>
     <button class="ib sync" title="Sync"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg><i></i></button>
     <button class="ib" data-more title="More"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
@@ -267,7 +268,7 @@ body.share #mod{animation:none}
 
 <div id="store" class="hide">
   <div class="hhead">
-    <div class="logo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5c3-1 5-1 8 1v14c-3-2-5-2-8-1zM20 5c-3-1-5-1-8 1v14c3-2 5-2 8-1z"/></svg></div>
+    <div class="logo" aria-label="ref-u-up"></div>
     <div class="sp"></div>
     <button class="ib sync" title="Sync"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg><i></i></button>
     <button class="ib" data-more title="More"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>

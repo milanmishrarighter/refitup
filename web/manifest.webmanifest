@@ -1,6 +1,6 @@
 {
-  "name": "Folio",
-  "short_name": "Folio",
+  "name": "ref-u-up",
+  "short_name": "ref-u-up",
   "description": "Print-ready booklets and a store for your references",
   "start_url": "./",
   "scope": "./",
