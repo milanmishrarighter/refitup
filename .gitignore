@@ -8,3 +8,5 @@ keystore.properties
 *.jks
 *.keystore
 *.apk
+FOLIO_SIGNING*
+*-BACKUP.jks
