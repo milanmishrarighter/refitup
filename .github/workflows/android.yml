@@ -1,0 +1,45 @@
+name: Android app
+
+on:
+  push:
+    branches: [ccr-c8d1dd76-yab3oo, main]
+    paths: ["web/**", "app/**", "*.gradle.kts", "gradle/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build APK
+        env:
+          FOLIO_SIGNING: ${{ secrets.FOLIO_SIGNING }}
+        run: |
+          export VERSION_CODE=$(( ${{ github.run_number }} + 2 ))
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk Folio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Folio-apk
+          path: Folio.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.FOLIO_SIGNING != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::FOLIO_SIGNING secret is missing - APK built with a throwaway key and not published."
+            exit 0
+          fi
+          gh release create "v2.0.$VERSION_CODE" Folio.apk \
+            --title "Folio 2.0.$VERSION_CODE" \
+            --notes "Built from ${GITHUB_SHA::7}. Install Folio.apk on your phone; it updates the existing app." \
+            --target "$GITHUB_SHA" --latest

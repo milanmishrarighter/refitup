@@ -27,8 +27,6 @@ class NativeBridge(private val act: MainActivity) {
     private val outs = ConcurrentHashMap<String, Out>()
     private val streams = ConcurrentHashMap<String, FileOutputStream>()
     private var pendingSaveId: String? = null
-    private val pendingShared = mutableListOf<String>()
-    @Volatile private var pageReady = false
 
     // ---------- saving ----------
 
@@ -148,22 +146,29 @@ class NativeBridge(private val act: MainActivity) {
         null
     }
 
-    fun deliverShared(urls: List<String>) {
-        synchronized(pendingShared) {
-            if (!pageReady) {
-                pendingShared += urls; return
-            }
-        }
-        js("window.folioReceive&&window.folioReceive(${JSONArray(urls)})")
+    /** Called by the page once it has booted; returns {"share":{text,subject,images:[urls]}} in the share window. */
+    @JavascriptInterface
+    fun ready(): String = act.bootPayload
+
+    @JavascriptInterface
+    fun close() {
+        act.runOnUiThread { act.finish() }
     }
 
-    /** Called by the page once it's booted; returns any images shared before it was ready. */
     @JavascriptInterface
-    fun ready(): String = synchronized(pendingShared) {
-        pageReady = true
-        val a = JSONArray(pendingShared)
-        pendingShared.clear()
-        a.toString()
+    fun openUrl(url: String) {
+        act.runOnUiThread {
+            runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+
+    /** Fetches a link preview natively (no CORS limits); answers via window.__folioPreview(cb, json|null). */
+    @JavascriptInterface
+    fun preview(url: String, cb: String) {
+        Thread {
+            val res = runCatching { LinkPreview.fetch(url, act) }.getOrNull()
+            js("window.__folioPreview&&window.__folioPreview(${JSONObject.quote(cb)},${res?.toString() ?: "null"})")
+        }.start()
     }
 
     @JavascriptInterface

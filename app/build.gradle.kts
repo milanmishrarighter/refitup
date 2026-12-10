@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -7,9 +8,18 @@ plugins {
 
 // Optional release signing: create keystore.properties (storeFile, storePassword, keyAlias, keyPassword).
 // Without it, release builds are signed with the debug key so the APK is still installable.
+// Release signing, in order: CI secret FOLIO_SIGNING ("password:base64-keystore"), keystore.properties, debug key.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
+    val ci = System.getenv("FOLIO_SIGNING")
+    if (!ci.isNullOrBlank() && ci.contains(':')) {
+        val pw = ci.substringBefore(':')
+        val ks = File(System.getProperty("java.io.tmpdir"), "folio-release.jks")
+        ks.writeBytes(Base64.getMimeDecoder().decode(ci.substringAfter(':').trim()))
+        setProperty("storeFile", ks.absolutePath); setProperty("storePassword", pw)
+        setProperty("keyAlias", "folio"); setProperty("keyPassword", pw)
+    }
 }
 
 android {
@@ -20,14 +30,14 @@ android {
         applicationId = "app.folio.booklets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: "2").toInt()
+        versionName = "2.0." + (System.getenv("VERSION_CODE") ?: "0")
     }
 
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storeFile = file(keystoreProps.getProperty("storeFile"))
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
@@ -51,9 +61,11 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     androidResources {
-        // keep fonts / html uncompressed-friendly; nothing special needed
         noCompress += listOf("woff2")
     }
+
+    // The website (web/) is bundled as the app's UI, so app and site always share one codebase.
+    sourceSets["main"].assets.srcDir(rootProject.file("web"))
 }
 
 dependencies {

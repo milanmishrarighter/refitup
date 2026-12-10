@@ -1,229 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Folio</title>
-<link rel="stylesheet" href="fonts/fonts.css">
-<style>
-/* Folio — quiet, minimal booklet maker. Paper-white surfaces, ink text, one coral accent. */
-:root{
- --bg:#f4f4f2;--p1:#ffffff;--p2:#f2f2f0;--p3:#e9e9e6;--ln:#e6e6e2;--ln2:#d6d6d1;
- --ink:#17171a;--mu:#76767e;--ac:#f2643c;--ac2:#e2532b;--on-ac:#ffffff;--ac-soft:#f2643c1a;
- --stage:#ebebe8;--pshadow:rgba(20,20,30,.16);--scrim:rgba(20,20,24,.38);
- --ok:#1f9d57;--warn:#c48600;--err:#e0434b;
- --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
- --r:14px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{
- --bg:#0d0d0f;--p1:#141416;--p2:#1c1c1f;--p3:#26262a;--ln:#242428;--ln2:#333338;
- --ink:#ececee;--mu:#8e8e96;--ac:#ff7a59;--ac2:#ff9174;--on-ac:#1a0b06;--ac-soft:#ff7a5922;
- --stage:#0a0a0b;--pshadow:rgba(0,0,0,.6);--scrim:rgba(0,0,0,.6);
- --ok:#4cc98a;--warn:#f0bb4a;--err:#ff5d65;color-scheme:dark}}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--p1);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;font-feature-settings:"cv11","ss01"}
-input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
-button,input,select,textarea{font:inherit;color:inherit}
-button{background:none;border:0;cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s,transform .1s}
-button:active{transform:scale(.97)}
-.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.hide{display:none!important}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--p2);font-weight:600;font-size:15px}
-.btn:hover{background:var(--p3)}.btn.pri{background:var(--ac);color:var(--on-ac)}.btn.pri:hover{background:var(--ac2)}
-.btn.dan{color:var(--err)}.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
-.btn:disabled{opacity:.5}
-.ib{width:42px;height:42px;display:grid;place-items:center;border-radius:999px;color:var(--ink)}
-.ib:hover{background:var(--p2)}.ib:disabled{opacity:.28}
-.ib.on{color:var(--ac);background:var(--ac-soft)}
-:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-input[type=text],input[type=number],select,textarea{background:var(--p2);border:1px solid transparent;border-radius:12px;padding:11px 12px;font-size:16px;width:100%;outline:none}
-input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--ac);background:var(--p1)}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
-textarea{resize:vertical;min-height:90px;line-height:1.4}
-input[type=color]{width:42px;height:42px;border:1px solid var(--ln);border-radius:12px;background:var(--p2);padding:4px}
-input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
-input[type=range]{width:100%;accent-color:var(--ac);height:28px}
-label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu);font-weight:500}
-
-/* ---------- home ---------- */
-#home{position:fixed;inset:0;overflow:auto;background:var(--p1);padding:calc(var(--sat) + 18px) calc(var(--sar) + 20px) calc(var(--sab) + 110px) calc(var(--sal) + 20px)}
-.hhead{display:flex;align-items:center;gap:8px;max-width:1100px;margin:6px auto 6px}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--ac);display:grid;place-items:center;color:var(--on-ac)}
-.logo .ic{width:20px;height:20px;stroke-width:1.8}
-.hhead .sp{flex:1}
-.htitle{max-width:1100px;margin:18px auto 20px}
-.htitle h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.03em;font-weight:700}
-.htitle p{margin:6px 0 0;color:var(--mu);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 16px;max-width:1100px;margin:0 auto}
-.card{display:flex;flex-direction:column;gap:2px;text-align:left;position:relative}
-.card .th{display:grid;place-items:center;background:var(--p2);border-radius:var(--r);padding:16px;cursor:pointer;margin-bottom:8px}
-.card .th .pg{width:100%;background:#fff;border-radius:2px;overflow:hidden;box-shadow:0 1px 2px var(--pshadow),0 8px 20px -8px var(--pshadow)}
-.card .th canvas{width:100%;height:100%;display:block}
-.card b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px;cursor:pointer}
-.card small{color:var(--mu);font-size:13px;padding-right:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .more{position:absolute;right:-6px;bottom:2px;width:38px;height:38px;color:var(--mu)}
-.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--mu)}
-.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
-.fab{position:fixed;right:calc(var(--sar) + 20px);bottom:calc(var(--sab) + 22px);height:56px;padding:0 22px 0 18px;border-radius:18px;background:var(--ac);color:var(--on-ac);display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;box-shadow:0 10px 30px -8px rgba(242,100,60,.6);z-index:5}
-.hint{max-width:1100px;margin:36px auto 0;color:var(--mu);font-size:12.5px;line-height:1.6;border-top:1px solid var(--ln);padding-top:16px}
-
-/* ---------- editor ---------- */
-#ed{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--p1)}
-#top{display:flex;align-items:center;gap:0;padding:calc(var(--sat) + 4px) calc(var(--sar) + 8px) 4px calc(var(--sal) + 4px);background:var(--p1);border-bottom:1px solid var(--ln);min-height:56px}
-#ttlw{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:0 4px;overflow:hidden}
-#ttl{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:left;line-height:1.2}
-#ttls{font-size:12px;color:var(--mu);white-space:nowrap;line-height:1.3}
-#exp{margin-left:6px}
-@media (max-width:440px){#exp span{display:none}#exp{padding:0;width:40px;min-height:40px}#top .ib{width:38px}}
-#stage{position:relative;overflow:hidden;background:var(--stage);touch-action:none}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#chip{position:absolute;left:12px;top:12px;background:var(--p1);color:var(--ink);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:500;pointer-events:none;box-shadow:0 1px 3px var(--pshadow)}
-#zoomc{position:absolute;right:12px;top:10px;display:flex;gap:0;background:var(--p1);border-radius:999px;box-shadow:0 1px 3px var(--pshadow);padding:2px}
-#zoomc .ib{width:36px;height:36px}#zoomc .ic{width:18px;height:18px}
-#ctx{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;padding:10px 12px 12px;scrollbar-width:none}
-#ctx::-webkit-scrollbar{display:none}
-#ctx button{flex:none;display:flex;align-items:center;gap:6px;background:var(--p1);border-radius:999px;padding:0 15px;height:38px;font-size:13.5px;font-weight:500;box-shadow:0 1px 3px var(--pshadow)}
-#ctx button.dan{color:var(--err)}
-#bot{background:var(--p1);border-top:1px solid var(--ln);padding:0 var(--sar) var(--sab) var(--sal)}
-#strip{display:flex;gap:12px;overflow-x:auto;padding:12px 12px 6px;scrollbar-width:none}
-#strip::-webkit-scrollbar{display:none}
-.sg{display:flex;gap:1px;flex:none}
-.pt{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mu);font-weight:500}
-.pt canvas{display:block;height:60px;border-radius:2px;outline:2px solid transparent;outline-offset:2px;background:#fff;box-shadow:0 0 0 1px var(--ln)}
-.pt.cur canvas{outline-color:var(--ac)}.pt.cur{color:var(--ac)}
-.addbox{height:60px;width:46px;border:1.5px dashed var(--ln2);border-radius:6px;display:grid;place-items:center;color:var(--mu)}
-#tools{display:flex;justify-content:space-around;padding:2px 6px 8px}
-#tools button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--mu);min-width:54px;padding:7px 4px;border-radius:12px}
-#tools button:hover,#tools button:active{color:var(--ink);background:var(--p2)}
-
-/* ---------- inspector sheet ---------- */
-#sheet{position:fixed;left:0;right:0;bottom:0;max-height:60vh;background:var(--p1);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px -10px var(--pshadow);display:flex;flex-direction:column;z-index:20;transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--sab)}
-#sheet.open{transform:none}
-#sheet::before{content:"";width:36px;height:4px;border-radius:9px;background:var(--ln2);margin:8px auto 0;flex:none}
-#shh{display:flex;align-items:center;padding:2px 8px 6px 20px}
-#shh b{flex:1;font-size:16px;font-weight:600}
-#shb{overflow:auto;padding:4px 20px 28px;display:flex;flex-direction:column;gap:22px}
-@media (min-width:900px){
- #sheet{left:auto;top:calc(var(--sat) + 57px);width:340px;max-height:none;border-radius:0;border-left:1px solid var(--ln);box-shadow:none;transform:translateX(105%)}
- #sheet::before{display:none}#shh{padding-top:10px}
- #ed.wide{right:340px}
-}
-.sec{display:flex;flex-direction:column;gap:10px}
-.sec>h4{margin:0;font-size:11.5px;color:var(--mu);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.row>*{flex:1}
-.row.nf>*{flex:none}
-.seg{display:flex;background:var(--p2);border-radius:12px;padding:3px;gap:2px}
-.seg button{flex:1;min-height:36px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--mu);padding:0 6px}
-.seg button.on{background:var(--p1);color:var(--ink);box-shadow:0 1px 3px var(--pshadow)}
-.seg button.on .ic{color:var(--ac)}
-.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tile{min-height:46px;background:var(--p2);border:1px solid transparent;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;padding:4px 8px;text-align:center}
-.tile:hover{background:var(--p3)}
-.sl{display:grid;grid-template-columns:96px 1fr 52px;align-items:center;gap:10px;font-size:13px;color:var(--mu)}
-.sl output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
-.sw{display:flex;gap:6px;flex-wrap:wrap}
-.sw button{width:28px;height:28px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
-.li{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:12px;background:var(--p2)}
-.li.on{box-shadow:inset 0 0 0 1.5px var(--ac)}
-.li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:pointer;padding:8px 0}
-.li .ib{width:36px;height:36px}.li .ic{width:19px;height:19px}
-.iss{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--p2);font-size:14px;text-align:left;width:100%}
-.swc{width:40px;height:24px;border-radius:999px;background:var(--ln2);position:relative;flex:none;margin-top:6px;transition:background .15s}
-.swc::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
-.swc.on{background:var(--ac)}.swc.on::after{transform:translateX(16px)}
-.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
-
-/* ---------- dialogs ---------- */
-#mod{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:50;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);animation:fade .16s ease}
-#mbox{background:var(--p1);border-radius:24px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:pop .2s cubic-bezier(.2,.8,.2,1)}
-#mbox h3{margin:0;padding:22px 22px 0;font-size:19px;font-weight:650;letter-spacing:-.01em}
-#mbody{padding:16px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
-#mbody .stk{display:flex;flex-direction:column;gap:16px}
-#mact{display:flex;gap:8px;justify-content:flex-end;padding:4px 22px 20px;flex-wrap:wrap}
-#mact:empty{display:none}
-@media (max-width:520px){
- #mod{place-items:end stretch;padding:calc(var(--sat) + 40px) 0 0}
- #mbox{width:100%;border-radius:24px 24px 0 0;padding-bottom:var(--sab);animation:up .24s cubic-bezier(.2,.8,.2,1)}
- #mact .btn{flex:1}
-}
-@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes up{from{transform:translateY(40%);opacity:.4}}
-.mlist{display:flex;flex-direction:column;gap:2px;margin:0 -8px}
-.mlist button{display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:12px;text-align:left;font-size:15px;font-weight:500}
-.mlist button:hover{background:var(--p2)}.mlist button .ic{color:var(--mu)}
-.mlist button.dan,.mlist button.dan .ic{color:var(--err)}
-#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 140px);transform:translateX(-50%);background:var(--ink);color:var(--p1);padding:11px 18px;border-radius:14px;z-index:60;font-size:14px;font-weight:500;box-shadow:0 10px 30px -6px rgba(0,0,0,.35);max-width:calc(100vw - 40px);width:max-content;text-align:center;animation:fade .2s}
-.prog{height:6px;background:var(--p3);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ac);width:0;transition:width .2s}
-.fontlist{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
-.fontlist button{text-align:left;padding:10px 14px;border-radius:12px;font-size:20px;background:var(--p2)}
-.fontlist button.on{box-shadow:inset 0 0 0 1.5px var(--ac)}
-.fontlist small{display:block;font:500 12px Inter,system-ui;color:var(--mu)}
-#pastebox{min-height:110px;border:1.5px dashed var(--ln2);border-radius:14px;display:grid;place-items:center;color:var(--mu);padding:16px;text-align:center;outline:none;font-size:15px}
-#pastebox:focus{border-color:var(--ac)}
-.ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px}
-.ov .sg canvas{height:100px;box-shadow:0 0 0 1px var(--ln)}
-@media (prefers-reduced-motion:reduce){#sheet{transition:none}#mod,#mbox,#toast{animation:none}}
-</style>
-</head>
-<body>
-
-<div id="home">
-  <div class="hhead">
-    <div class="logo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5c3-1 5-1 8 1v14c-3-2-5-2-8-1zM20 5c-3-1-5-1-8 1v14c3-2 5-2 8-1z"/></svg></div>
-    <div class="sp"></div>
-    <button class="ib" id="hImport" title="Restore a backup"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
-    <button class="ib" id="hInfo" title="About"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
-  </div>
-  <div class="htitle"><h1>Booklets</h1><p id="hcount"></p></div>
-  <div class="grid" id="plist"></div>
-  <p class="hint">Booklets are saved on this device. Use <b>⋯ → Back up</b> to keep a copy you can restore anywhere. Exported PDFs follow the saddle-stitch spec: single pages in reading order, 4 cover pages included, 0.125″ bleed on every side, 300 dpi.</p>
-  <button class="fab" id="hNew"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New booklet</button>
-</div>
-
-<div id="ed" class="hide">
-  <div id="top">
-    <button class="ib" id="bBack" title="Booklets"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div id="ttlw"><button id="ttl"></button><span id="ttls"></span></div>
-    <button class="ib" id="bUndo" title="Undo"><svg class="ic" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button class="ib" id="bRedo" title="Redo"><svg class="ic" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-    <button class="ib" id="bPrev" title="Preview trimmed"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="ib" id="bMenu" title="More"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-    <button class="btn pri sm" id="exp"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 15V3m0 12-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span>Export</span></button>
-  </div>
-  <div id="stage">
-    <canvas id="cv"></canvas>
-    <div id="chip"></div>
-    <div id="zoomc">
-      <button class="ib" id="zOut" title="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-      <button class="ib" id="zFit" title="Fit"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button class="ib" id="zIn" title="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-    </div>
-    <div id="ctx" class="hide"></div>
-  </div>
-  <div id="bot">
-    <div id="strip"></div>
-    <div id="tools">
-      <button id="tImg"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Image</button>
-      <button id="tPaste"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg>Paste</button>
-      <button id="tText"><svg class="ic" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text</button>
-      <button id="tShape"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="10" height="10" rx="2"/><circle cx="16" cy="16" r="5"/></svg>Shape</button>
-      <button id="tPage"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg>Page</button>
-      <button id="tLayers"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
-    </div>
-  </div>
-</div>
-
-<div id="sheet"><div id="shh"><b id="sht"></b><button class="ib" id="shx" title="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="shb"></div></div>
-<div id="mod" class="hide"><div id="mbox"><h3 id="mt"></h3><div id="mbody"></div><div id="mact"></div></div></div>
-<div id="toast" class="hide"></div>
-<input type="file" id="fImg" accept="image/*" multiple class="hide">
-<input type="file" id="fRep" accept="image/*" class="hide">
-<input type="file" id="fBak" accept=".json,application/json" class="hide">
-<input type="file" id="fFont" accept=".ttf,.otf,.woff,.woff2" class="hide">
-
-<script>
-{
+let TAB='print';
 // ============ constants ============
 const SIZES={'8.5x11':{w:8.5,h:11,label:'8.5″ × 11″ (Letter)'},'5.5x8.5':{w:5.5,h:8.5,label:'5.5″ × 8.5″'},'6x9':{w:6,h:9,label:'6″ × 9″'},'6x6':{w:6,h:6,label:'6″ × 6″'},'8x8':{w:8,h:8,label:'8″ × 8″'}};
 const BLEED=9; // 0.125in in pt
@@ -241,12 +16,13 @@ let ACC='#f2643c',PSH='rgba(0,0,0,.2)';const readTheme=()=>{ACC=css('--ac')||ACC
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readTheme();render&&render()});
 
 // ============ storage (IndexedDB) ============
-let DB=null;const MEM={projects:new Map(),images:new Map(),fonts:new Map()};
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('folio-booklets',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('images',{keyPath:'id'});d.createObjectStore('fonts',{keyPath:'name'})};r.onsuccess=()=>{DB=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})}
-function tx(store,mode,fn){if(!DB){return Promise.resolve(fn(null))}return new Promise((res,rej)=>{try{const t=DB.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)}catch(e){rej(e)}})}
+let DB=null;const MEM={projects:new Map(),images:new Map(),fonts:new Map(),entries:new Map(),tombs:new Map()};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('folio-booklets',2);r.onupgradeneeded=()=>{const d=r.result;for(const [s,k] of [['projects','id'],['images','id'],['fonts','name'],['entries','id'],['tombs','id']])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:k})};r.onsuccess=()=>{DB=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})}
+function tx(store,mode,fn){if(!DB){return Promise.resolve(fn(null))}return new Promise((res,rej)=>{try{const t=DB.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error)}catch(e){rej(e)}})}
 const dbPut=(st,v)=>DB?tx(st,'readwrite',s=>s.put(v)):(MEM[st].set(v.id||v.name,v),Promise.resolve());
 const dbGet=(st,k)=>DB?tx(st,'readonly',s=>s.get(k)):Promise.resolve(MEM[st].get(k));
 const dbAll=st=>DB?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...MEM[st].values()]);
+const tomb=(kind,id)=>dbPut('tombs',{id,kind,t:Date.now()}).then(()=>window.syncSoon&&syncSoon());
 const dbDel=(st,k)=>DB?tx(st,'readwrite',s=>s.delete(k)):(MEM[st].delete(k),Promise.resolve());
 
 // ============ state ============
@@ -280,12 +56,12 @@ function updUndo(){$('#bUndo').disabled=!undo.length;$('#bRedo').disabled=!redo.
 
 let saveT=0;
 function changed(struct){render();if(struct)buildStrip();thumbsSoon();clearTimeout(saveT);saveT=setTimeout(saveProject,600)}
-async function saveProject(){if(!P)return;P.updated=Date.now();try{await dbPut('projects',JSON.parse(JSON.stringify(P)))}catch(e){toast('Could not save — storage may be full. Back up your project.')}}
+async function saveProject(){if(!P)return;P.updated=Date.now();P.lastPage=cp;window.syncSoon&&syncSoon();try{await dbPut('projects',JSON.parse(JSON.stringify(P)))}catch(e){toast('Could not save — storage may be full. Back up your project.')}}
 
 // ============ images ============
 async function bitmapFrom(blob){try{return await createImageBitmap(blob)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>{res(im)};im.onerror=rej;im.src=u})}}
 function scaled(bmp,max){const w=bmp.width,h=bmp.height,k=Math.min(1,max/Math.max(w,h));if(k===1)return bmp;const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,c.width,c.height);return c}
-async function addImageBlob(blob,name){const bmp=await bitmapFrom(blob);const id=uid();const w=bmp.width,h=bmp.height;await dbPut('images',{id,blob,w,h,name:name||'image'});const prev=scaled(bmp,2000);IMG.set(id,{prev,w,h});if(prev!==bmp&&bmp.close)bmp.close();return{id,w,h}}
+async function addImageBlob(blob,name){const bmp=await bitmapFrom(blob);const id=uid();const w=bmp.width,h=bmp.height;await dbPut('images',{id,blob,w,h,name:name||'image',t:Date.now()});const prev=scaled(bmp,2000);IMG.set(id,{prev,w,h});if(prev!==bmp&&bmp.close)bmp.close();return{id,w,h}}
 async function loadImg(id){if(IMG.has(id))return IMG.get(id);const r=await dbGet('images',id);if(!r)return null;const bmp=await bitmapFrom(r.blob);const o={prev:scaled(bmp,2000),w:r.w,h:r.h};if(o.prev!==bmp&&bmp.close)bmp.close();IMG.set(id,o);return o}
 async function loadFull(id){const r=await dbGet('images',id);if(!r)return null;return bitmapFrom(r.blob)}
 async function preloadProject(){const ids=new Set();P.pages.forEach(p=>p.els.forEach(e=>e.type==='image'&&ids.add(e.img)));await Promise.all([...ids].map(loadImg));}
@@ -328,6 +104,7 @@ function drawEl(c,e,o){if(e.hidden)return;c.save();c.translate(e.x+e.w/2,e.y+e.h
   if(e.sw>0){c.lineWidth=e.sw;c.strokeStyle=e.stroke;if(e.rad)rr(c,x+e.sw/2,y+e.sw/2,w-e.sw,h-e.sw,e.rad);else{c.beginPath();c.rect(x+e.sw/2,y+e.sw/2,w-e.sw,h-e.sw)}c.stroke()}}
  else if(e.type==='rect'||e.type==='ellipse'){c.beginPath();if(e.type==='rect')rr(c,x,y,w,h,e.rad||0);else c.ellipse(0,0,w/2,h/2,0,0,Math.PI*2);if(e.fillOn!==false){c.fillStyle=e.fill;c.fill()}if(e.sw>0){c.lineWidth=e.sw;c.strokeStyle=e.stroke;c.stroke()}}
  else if(e.type==='line'){c.beginPath();c.moveTo(x,0);c.lineTo(x+w,0);c.lineWidth=e.sw;c.strokeStyle=e.stroke;c.lineCap=e.cap||'butt';if(e.dash)c.setLineDash([e.sw*3,e.sw*2]);c.stroke()}
+ else if(e.type==='draw'){c.translate(x,y);c.scale(w/e.dw0,h/e.dh0);drawStrokes(c,e.strokes||[])}
  else if(e.type==='text'){const L=layout(e);const pad=e.bgOn?(e.pad||0):0;
   if(e.bgOn){c.fillStyle=e.bg;rr(c,x,y,w,h,e.bgRad||0);c.fill()}
   c.font=fontStr(e);try{c.letterSpacing=(e.ls||0)+'px'}catch(_){}c.textBaseline='middle';
@@ -419,7 +196,7 @@ cv.addEventListener('pointerdown',ev=>{if(!P)return;cv.setPointerCapture(ev.poin
   if(v&&!S.preview){if(v.i!==cp){cp=v.i;sel=null;highlightStrip()}const p=toPage(sx,sy,v);const hit=hitEl(page(),p);
    if(hit){const now=Date.now();const dbl=now-lastTap.t<350&&lastTap.id===hit.id;lastTap={t:now,id:hit.id};
     if(sel!==hit.id){sel=hit.id;onSel()}
-    if(dbl){if(hit.type==='text')openInspector('text');else openInspector();G=null;ptrs.delete(ev.pointerId);return}
+    if(dbl){if(hit.type==='text')openInspector('text');else if(hit.type==='draw'&&!hit.locked)openDraw(hit);else openInspector();G=null;ptrs.delete(ev.pointerId);return}
     G=hit.locked?{m:'pan',sx,sy,px:S.px,py:S.py}:{m:'move',v,before:snap(),e0:{...hit},p0:p,moved:false,sx,sy};render();return}}
   if(sel){sel=null;onSel()}G={m:'pan',sx,sy,px:S.px,py:S.py,tap:true};render()}
  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const se=selEl();const dist=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -439,7 +216,7 @@ function endPtr(ev){if(!ptrs.has(ev.pointerId))return;ptrs.delete(ev.pointerId);
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',ev=>{ev.preventDefault();const r=cv.getBoundingClientRect();const mx=ev.clientX-r.left,my=ev.clientY-r.top;if(ev.ctrlKey||!ev.shiftKey&&Math.abs(ev.deltaY)>0&&!ev.deltaX){const z=clamp(S.zoom*Math.exp(-ev.deltaY*(ev.ctrlKey?.01:.0015)),.05,20);const wx=(mx-S.px)/S.zoom,wy=(my-S.py)/S.zoom;S.zoom=z;S.px=mx-wx*z;S.py=my-wy*z}else{S.px-=ev.deltaX||ev.deltaY;}render()},{passive:false});
 function resizeTo(e,g,sx,sy){const e0=g.e0,h=g.h;const a=(e0.rot||0)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);const dx=(sx-g.sx)/S.zoom,dy=(sy-g.sy)/S.zoom;const lx=dx*co+dy*si,ly=-dx*si+dy*co;
- const corner=h.hx&&h.hy;const keep=corner&&(e.type==='image'||e.keepAR||e.type==='text');let w=e0.w,hh=e0.h;
+ const corner=h.hx&&h.hy;const keep=corner&&(e.type==='image'||e.keepAR||e.type==='text'||e.type==='draw');let w=e0.w,hh=e0.h;
  if(keep){const s=1+(lx*h.hx*e0.w+ly*h.hy*e0.h)/(e0.w*e0.w+e0.h*e0.h);const k=Math.max(s,4/Math.min(e0.w,e0.h));w=e0.w*k;hh=e0.h*k}
  else{if(h.hx)w=Math.max(4,e0.w+h.hx*lx);if(h.hy)hh=Math.max(e.type==='line'?e0.h:4,e0.h+h.hy*ly)}
  // snapping edges (unrotated only)
@@ -562,7 +339,7 @@ function openInspectorIfOpen(){if(sheetMode)openInspector(sheetMode==='text'||sh
 function refreshInspector(){if(sheetMode&&!$('#shb').contains(document.activeElement))openInspector(sheetMode)}
 function onSel(){const se=selEl();buildCtx();if(se&&sheetMode==='page')closeSheet();if(sheetMode==='el'||sheetMode==='text'){if(se)openInspector(se.type==='text'&&sheetMode==='text'?'text':'el');else closeSheet()}if(sheetMode==='layers')openInspector('layers');render()}
 function buildCtx(){const se=selEl();const c=$('#ctx');if(!se||S.preview){c.classList.add('hide');return}c.classList.remove('hide');
- const B=[];if(se.type==='text')B.push(['Edit text',()=>openInspector('text')]);if(se.type==='image')B.push(['Replace',()=>$('#fRep').click()]);
+ const B=[];if(se.type==='text')B.push(['Edit text',()=>openInspector('text')]);if(se.type==='image')B.push(['Replace',()=>$('#fRep').click()]);if(se.type==='draw')B.push(['Edit drawing',()=>openDraw(se)]);
  B.push(['Style',()=>openInspector('el')],['Fill page',()=>act(()=>fitEl(se,'bleed','fill'))],['Fit safe',()=>act(()=>fitEl(se,'safe','fit'))],['Center',()=>act(()=>{alignEl(se,'c','trim');alignEl(se,'m','trim')})],['Duplicate',dupSel],['Copy',()=>{clip=JSON.parse(JSON.stringify(se));toast('Copied — use Paste on any page')}],[se.locked?'Unlock':'Lock',()=>act(()=>{se.locked=!se.locked;buildCtx()})],['Delete',delSel,'dan']);
  c.innerHTML='';for(const [t,f,cl] of B){const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.addEventListener('click',()=>{f();buildCtx();refreshInspector()});c.appendChild(b)}}
 
@@ -588,14 +365,15 @@ function openInspector(mode){const se=selEl();if(!mode)mode=se?'el':'page';if((m
   s2.appendChild(g);b.appendChild(s2);
   b.appendChild(H(`<h4>Covers & order</h4><p style="margin:0;font-size:13px;color:var(--mu);line-height:1.5">Page 1 of the file is the front cover, page 2 the inside front cover, the second-last is the inside back cover and the last is the back cover. Inside covers can stay blank but must be included. Page 1 of the interior sits on the right, facing the inside front cover.</p>`))}
  else if(mode==='layers'){openSheet('Layers · '+label(cp,n));const pg=page();if(!pg.els.length)b.appendChild(H('<p style="margin:0;color:var(--mu)">Nothing on this page yet. Add an image, text or shape below.</p>'));
-  [...pg.els].reverse().forEach(e=>{const r=document.createElement('div');r.className='li'+(e.id===sel?' on':'');const nm=e.type==='text'?'“'+(e.text||'').slice(0,30)+'”':e.type==='image'?'Image':e.type==='rect'?'Rectangle':e.type==='ellipse'?'Ellipse':'Line';
+  [...pg.els].reverse().forEach(e=>{const r=document.createElement('div');r.className='li'+(e.id===sel?' on':'');const nm=e.type==='text'?'“'+(e.text||'').slice(0,30)+'”':e.type==='image'?'Image':e.type==='draw'?'Drawing':e.type==='rect'?'Rectangle':e.type==='ellipse'?'Ellipse':'Line';
    r.innerHTML=`<span></span><button class="ib" data-a="up" title="Forward">${svg('<path d="m6 15 6-6 6 6"/>')}</button><button class="ib" data-a="dn" title="Backward">${svg('<path d="m6 9 6 6 6-6"/>')}</button><button class="ib" data-a="hide" title="Show/hide">${svg(e.hidden?'<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 22 12s-1.3 2.3-3.6 4.3M6.6 6.6C3.7 8.4 2 12 2 12s4 7 10 7c1.8 0 3.4-.5 4.8-1.3"/>':'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}</button><button class="ib" data-a="lock" title="Lock">${svg(e.locked?'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>':'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>')}</button>`;
    r.querySelector('span').textContent=nm;r.querySelector('span').addEventListener('click',()=>{sel=e.id;buildCtx();render();openInspector('layers')});
    r.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const a=x.dataset.a;sel=e.id;if(a==='up')order('up');if(a==='dn')order('down');if(a==='hide')act(()=>e.hidden=!e.hidden);if(a==='lock')act(()=>e.locked=!e.locked);buildCtx();openInspector('layers')}));b.appendChild(r)})}
  else if(mode==='text'){openSheet('Text');const e=se;
   const s=H(`<h4>Text</h4>`);const ta=document.createElement('textarea');ta.value=e.text;ta.addEventListener('input',()=>live(()=>{e.text=ta.value;fitText(e)}));s.appendChild(ta);b.appendChild(s);setTimeout(()=>{if(innerWidth>=900)ta.focus()},260);
   textControls(b,e)}
- else{const e=se;openSheet(e.type==='text'?'Text style':e.type==='image'?'Image':'Shape');
+ else{const e=se;openSheet(e.type==='text'?'Text style':e.type==='image'?'Image':e.type==='draw'?'Drawing':'Shape');
+  if(e.type==='draw'){const s=H('<h4>Drawing</h4>');const g=document.createElement('div');g.className='g2';g.append(tile('Edit drawing',()=>openDraw(e)),tile('Recolour…',()=>recolourDraw(e)));s.appendChild(g);b.appendChild(s)}
   if(e.type==='text'){const s=H(`<h4>Text</h4>`);const ta=document.createElement('textarea');ta.value=e.text;ta.style.minHeight='60px';ta.addEventListener('input',()=>live(()=>{e.text=ta.value;fitText(e)}));s.appendChild(ta);b.appendChild(s);textControls(b,e)}
   if(e.type==='image'){const m=IMG.get(e.img);const dpi=Math.round(effDpi(e));const col=dpi>=300?'var(--ok)':dpi>=200?'var(--warn)':'var(--err)';
    const s=H(`<h4>Print resolution</h4><div class="row nf" style="gap:10px"><span class="dot" style="background:${col};margin:0"></span><span><b>${dpi} dpi</b> at this size${m?` · ${m.w}×${m.h}px`:''}</span></div><p style="margin:0;font-size:12px;color:var(--mu)">300 dpi recommended. Max size for 300 dpi: ${m?fmt(m.w*(1-(e.crop?.l||0)-(e.crop?.r||0))/300*72)+' × '+fmt(m.h*(1-(e.crop?.t||0)-(e.crop?.b||0))/300*72)+' '+U().s:'—'}</p>`);b.appendChild(s);
@@ -673,7 +451,7 @@ function preflight(){const d=dims(P);const n=P.pages.length;const out=[];const b
  if(n%4!==0||n<8)out.push({lv:'err',t:`Page count is ${n}. Saddle-stitch booklets need a multiple of 4 (at least 8), including the 4 cover pages.`});
  P.pages.forEach((pg,i)=>{const L=label(i,n);
   if(!pg.els.length&&(pg.bg||'#ffffff').toLowerCase()==='#ffffff'&&i!==1&&i!==n-2)blank.push(i);
-  for(const e of pg.els){if(e.hidden)continue;const b=aabb(e);const nm=e.type==='text'?'Text':e.type==='image'?'Image':'Shape';
+  for(const e of pg.els){if(e.hidden)continue;const b=aabb(e);const nm=e.type==='text'?'Text':e.type==='image'?'Image':e.type==='draw'?'Drawing':'Shape';
    if(b.x2<0||b.y2<0||b.x1>d.W||b.y1>d.H){out.push({lv:'warn',t:`${L}: ${nm} is entirely off the page.`,i,id:e.id});continue}
    if(e.type==='image'){const dp=effDpi(e);if(dp<150)out.push({lv:'err',t:`${L}: image prints at ${Math.round(dp)} dpi — will look blurry (300 recommended).`,i,id:e.id});else if(dp<290)out.push({lv:'warn',t:`${L}: image prints at ${Math.round(dp)} dpi (300 recommended).`,i,id:e.id})}
    const pastTrim=[b.x1<d.b-.5,b.y1<d.b-.5,b.x2>d.W-d.b+.5,b.y2>d.H-d.b+.5],toEdge=[b.x1<=0.5,b.y1<=0.5,b.x2>=d.W-.5,b.y2>=d.H-.5];
@@ -745,9 +523,9 @@ $('#fBak').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.ta
 
 // ============ projects / home ============
 function newProject(name,size,pages,safe){const p={id:uid(),name,size,safe,pages:[],pn:{on:false,pos:'bottom',align:'outside',font:'Inter',size:9,weight:400,color:'#333333'},created:Date.now(),updated:Date.now()};for(let i=0;i<pages;i++)p.pages.push({id:uid(),bg:'#ffffff',els:[]});return p}
-async function showHome(){P=null;closeSheet();closeModal();$('#ed').classList.add('hide');$('#home').classList.remove('hide');const list=(await dbAll('projects').catch(()=>[])).sort((a,b)=>b.updated-a.updated);const g=$('#plist');g.innerHTML='';
+async function showHome(){P=null;closeSheet();closeModal();$('#ed').classList.add('hide');$('#nav').classList.remove('hide');if(TAB!=='print'){$('#home').classList.add('hide');renderStore();return}$('#home').classList.remove('hide');const list=(await dbAll('projects').catch(()=>[])).sort((a,b)=>b.updated-a.updated);const g=$('#plist');g.innerHTML='';
  $('#hcount').textContent=list.length?`${list.length} booklet${list.length>1?'s':''} · saved on this device`:'Make print-ready saddle-stitch booklets';
- if(!list.length){g.innerHTML=`<div class="empty"><b>No booklets yet</b>Tap <b style="display:inline;color:var(--ac)">New booklet</b> to start one.</div>`}
+ if(!list.length){g.innerHTML=`<div class="empty"><b>No booklets yet</b>Tap <b style="display:inline;color:var(--ac)">New</b> to start from the big or small template.</div>`}
  for(const p of list){const c=document.createElement('div');c.className='card';const z=SIZES[p.size];
   c.innerHTML=`<div class="th"><div class="pg" style="aspect-ratio:${z.w/z.h}"><canvas></canvas></div></div><b></b><small>${p.pages.length} pages · ${esc(z.label.split(' (')[0])}</small><small style="font-size:12px">${ago(p.updated)}</small><button class="ib more" title="Options">${svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button>`;
   c.querySelector('b').textContent=p.name;c.querySelector('.th').addEventListener('click',()=>openProject(p.id));c.querySelector('b').addEventListener('click',()=>openProject(p.id));
@@ -760,25 +538,31 @@ function projMenu(p){menu(p.name,[
  ['Rename','<path d="M4 20h4L19 9l-4-4L4 16z"/>',async()=>{const n=await promptText('Rename',p.name);if(n){p.name=n;await dbPut('projects',p);showHome()}}],
  ['Duplicate','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',async()=>{const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name+=' copy';c.updated=Date.now();await dbPut('projects',c);showHome()}],
  ['Back up','<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/>',()=>backup(p)],
- ['Delete','<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',async()=>{if(await ask('Delete booklet',`Delete “${p.name}”? This can’t be undone.`,'Delete',1)){await dbDel('projects',p.id);gcImages();showHome()}},1]])}
-async function gcImages(){try{const ps=await dbAll('projects');const used=new Set();ps.forEach(p=>p.pages.forEach(pg=>pg.els.forEach(e=>e.img&&used.add(e.img))));const ims=await dbAll('images');for(const im of ims)if(!used.has(im.id)&&Date.now()-(+im.t||0)>0)await dbDel('images',im.id)}catch(e){}}
-function newDialog(){const body=document.createElement('div');let size='8.5x11',pages=12,safe=.375;
- body.innerHTML=`<label class="f"><span>Name</span><input type="text" id="nn" value="My art book"></label>
- <label class="f"><span>Trim size</span><select id="ns">${Object.entries(SIZES).map(([k,v])=>`<option value="${k}">${v.label}${k==='8.5x11'?' — your template':''}</option>`).join('')}</select></label>
- <div class="sec"><h4>Pages (including 4 cover pages)</h4><div class="row nf" style="gap:12px"><button class="ib" id="nm" style="background:var(--p2)">${svg('<path d="M5 12h14"/>')}</button><b id="np" style="font-size:22px;min-width:40px;text-align:center">12</b><button class="ib" id="na" style="background:var(--p2)">${svg('<path d="M5 12h14M12 5v14"/>')}</button><small style="color:var(--mu)" id="ni"></small></div></div>
- <div class="sec"><h4>Safe margin</h4><div class="seg" id="nsf"><button data-v="0.375" class="on">0.375″ · template</button><button data-v="0.25">0.25″</button><button data-v="0.125">0.125″ · min</button></div></div>`;
- const upd=()=>{body.querySelector('#np').textContent=pages;body.querySelector('#ni').textContent=`= ${pages/4} sheets · ${pages-4} interior pages`};upd();
+ ['Delete','<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',async()=>{if(await ask('Delete booklet',`Delete “${p.name}”? This can’t be undone.`,'Delete',1)){await dbDel('projects',p.id);await tomb('project',p.id);gcImages();showHome()}},1]])}
+async function gcImages(){try{const used=await usedImages();const ims=await dbAll('images');for(const im of ims)if(!used.has(im.id)&&Date.now()-(im.t||0)>36e5)await dbDel('images',im.id)}catch(e){}}
+async function usedImages(){const used=new Set();(await dbAll('projects')).forEach(p=>p.pages.forEach(pg=>pg.els.forEach(e=>e.img&&used.add(e.img))));(await dbAll('entries')).forEach(en=>{(en.imgs||[]).forEach(i=>used.add(i));if(en.og&&en.og.img)used.add(en.og.img)});return used}
+const TEMPLATES={big:{size:'8.5x11',pages:12,title:'Big booklet',sub:'8.5″ × 11″ · Letter',cover:64},small:{size:'5.5x8.5',pages:8,title:'Small booklet',sub:'5.5″ × 8.5″ · half letter',cover:40}};
+function fromTemplate(kind,name){const T=TEMPLATES[kind];const p=newProject(name,T.size,T.pages,.375);const d=dims(p);
+ p.pages[0].bg='#1c1c1e';p.pages[0].els.push({id:uid(),type:'text',text:name,font:'Playfair Display',size:T.cover,weight:700,italic:false,align:'left',color:'#f4efe6',lh:1.02,ls:-1,case:'none',sw:0,stroke:'#ffffff',op:1,rot:0,w:d.tw-2*d.s,h:T.cover*1.2,x:d.b+d.s,y:d.b+d.s+T.cover*.6},
+  {id:uid(),type:'line',x:d.b+d.s,y:d.H-d.b-d.s-10,w:72,h:2,sw:2,stroke:'#ff7a59',op:1,rot:0});return p}
+function newDialog(keep){if(keep!==true)window.__afterCreate=null;const body=document.createElement('div');let kind='big',pages=12;
+ const pv=(k)=>{const z=SIZES[TEMPLATES[k].size];const h=k==='big'?92:72;return `<div style="width:${Math.round(h*z.w/z.h)}px;height:${h}px;background:#1c1c1e;border-radius:3px;box-shadow:0 4px 14px -4px var(--pshadow);margin:0 auto 10px;padding:8px 7px;text-align:left"><div style="height:${k==='big'?7:5}px;width:70%;background:#f4efe6;border-radius:2px"></div><div style="height:${k==='big'?7:5}px;width:45%;background:#f4efe6;border-radius:2px;margin-top:3px"></div></div>`};
+ body.innerHTML=`<label class="f"><span>Name</span><input type="text" id="nn" value="" placeholder="e.g. Spring references"></label>
+ <div class="sec"><h4>Template</h4><div class="g2" id="tpl">${Object.entries(TEMPLATES).map(([k,T])=>`<button class="tplc${k==='big'?' on':''}" data-k="${k}">${pv(k)}<b>${T.title}</b><small>${T.sub}</small></button>`).join('')}</div></div>
+ <div class="sec"><h4>Pages (including 4 cover pages)</h4><div class="row nf" style="gap:12px"><button class="ib" id="nm" style="background:var(--p2)">${svg('<path d="M5 12h14"/>')}</button><b id="np" style="font-size:22px;min-width:40px;text-align:center">12</b><button class="ib" id="na" style="background:var(--p2)">${svg('<path d="M5 12h14M12 5v14"/>')}</button><small style="color:var(--mu)" id="ni"></small></div></div>`;
+ const upd=()=>{body.querySelector('#np').textContent=pages;body.querySelector('#ni').textContent=`${pages/4} sheets · ${pages-4} inside pages`};upd();
  body.querySelector('#nm').addEventListener('click',()=>{pages=Math.max(8,pages-4);upd()});body.querySelector('#na').addEventListener('click',()=>{pages=Math.min(200,pages+4);upd()});
- body.querySelector('#ns').addEventListener('change',ev=>size=ev.target.value);
- body.querySelectorAll('#nsf button').forEach(b=>b.addEventListener('click',()=>{safe=+b.dataset.v;body.querySelectorAll('#nsf button').forEach(x=>x.classList.toggle('on',x===b))}));
- modal('New booklet',body,[{t:'Cancel'},{t:'Create',pri:1,f:async()=>{const p=newProject(body.querySelector('#nn').value.trim()||'Untitled booklet',size,pages,safe);await dbPut('projects',p);openProject(p.id)}}])}
-async function openProject(id){const p=await dbGet('projects',id);if(!p){toast('Project not found');return}P=p;cp=0;sel=null;undo=[];redo=[];pend=null;LC.clear();
- $('#home').classList.add('hide');$('#ed').classList.remove('hide');$('#ttl').textContent=P.name;updUndo();buildCtx();
+ body.querySelectorAll('.tplc').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.k;pages=TEMPLATES[kind].pages;upd();body.querySelectorAll('.tplc').forEach(x=>x.classList.toggle('on',x===b))}));
+ modal('New booklet',body,[{t:'Cancel'},{t:'Create',pri:1,f:async()=>{const name=body.querySelector('#nn').value.trim()||(kind==='big'?'Big booklet':'Small booklet');const p=fromTemplate(kind,name);
+  while(p.pages.length<pages)p.pages.splice(p.pages.length-2,0,{id:uid(),bg:'#ffffff',els:[]});while(p.pages.length>pages)p.pages.splice(p.pages.length-3,1);
+  await dbPut('projects',p);window.syncSoon&&syncSoon();const cb=window.__afterCreate;window.__afterCreate=null;if(cb)cb(p.id);else openProject(p.id)}}])}
+async function openProject(id,page){const p=await dbGet('projects',id);if(!p){toast('Project not found');return}P=p;cp=clamp(page??p.lastPage??0,0,p.pages.length-1);sel=null;undo=[];redo=[];pend=null;LC.clear();
+ $('#home').classList.add('hide');$('#nav').classList.add('hide');$('#ed').classList.remove('hide');$('#ttl').textContent=P.name;updUndo();buildCtx();
  await preloadProject();const txt=[];P.pages.forEach(pg=>pg.els.forEach(e=>e.type==='text'&&txt.push(e)));ensureFonts(txt).then(()=>{LC.clear();P.pages.forEach(pg=>pg.els.forEach(fitText));render();thumbsSoon()});
  buildStrip();fit();setPrev(false)}
 
 // ============ wiring ============
-$('#hNew').addEventListener('click',newDialog);$('#hImport').addEventListener('click',()=>$('#fBak').click());
+$('#hNew').addEventListener('click',newDialog);
 $('#bBack').addEventListener('click',async()=>{flush();await saveProject();showHome()});
 $('#ttl').addEventListener('click',async()=>{const n=await promptText('Rename booklet',P.name);if(n){P.name=n;$('#ttl').textContent=n;saveProject()}});
 $('#bUndo').addEventListener('click',doUndo);$('#bRedo').addEventListener('click',doRedo);
@@ -793,34 +577,3 @@ $('#tPage').addEventListener('click',()=>openInspector('page'));$('#tLayers').ad
 new ResizeObserver(()=>{if(P){const z=S.zoom;resize();render()}}).observe($('#stage'));
 window.addEventListener('beforeunload',()=>{flush();saveProject()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();saveProject()}});
-
-// ============ boot ============
-(async()=>{const ok=await openDB();if(!ok)toast('Storage is unavailable here — projects last only for this session. Use Back up to keep them.');
- await loadCustomFonts();
- try{const ps=await dbAll('projects');if(!ps.length&&!localStorage.getItem('folio-seeded')){const p=newProject('My art book','8.5x11',12,.375);const d=dims(p);
-  p.pages[0].bg='#1c1c1e';p.pages[0].els.push({id:uid(),type:'text',text:'Reference\nCollection',font:'Playfair Display',size:64,weight:700,italic:false,align:'left',color:'#f4efe6',lh:1.02,ls:-1,case:'none',sw:0,stroke:'#ffffff',op:1,rot:0,w:d.tw-2*d.s,h:140,x:d.b+d.s,y:d.b+d.s+40},
-   {id:uid(),type:'text',text:'Artwork I keep on the table',font:'Inter',size:13,weight:400,italic:false,align:'left',color:'#bdb6aa',lh:1.3,ls:1.5,case:'upper',sw:0,stroke:'#ffffff',op:1,rot:0,w:d.tw-2*d.s,h:20,x:d.b+d.s,y:d.H-d.b-d.s-20},
-   {id:uid(),type:'line',x:d.b+d.s,y:d.H-d.b-d.s-44,w:72,h:2,sw:2,stroke:'#ff7a59',op:1,rot:0});
-  await dbPut('projects',p);try{localStorage.setItem('folio-seeded','1')}catch(e){}}}catch(e){}
- await showHome();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- if(NATIVE){try{const pend=JSON.parse(FolioNative.ready());if(pend.length)window.folioReceive(pend)}catch(e){}}})();
-
-// ============ native glue ============
-// Android back button: close the top-most layer; return false to leave the app.
-window.folioBack=()=>{
- if(!$('#mod').classList.contains('hide')){if(!$('#mod').dataset.lock)closeModal();return true}
- if($('#sheet').classList.contains('open')){closeSheet();return true}
- if(P&&!$('#ed').classList.contains('hide')){if(S.preview){setPrev(false);return true}if(sel){sel=null;onSel();return true}$('#bBack').click();return true}
- return false};
-// Images shared to Folio from other apps
-window.folioReceive=async urls=>{const files=[];for(const u of urls){try{const b=await (await fetch(u)).blob();files.push(new File([b],u.split('/').pop(),{type:b.type||'image/jpeg'}))}catch(e){}}if(!files.length)return;
- if(P&&!$('#ed').classList.contains('hide')){closeModal();importFiles(files);return}
- const list=(await dbAll('projects').catch(()=>[])).sort((a,b)=>b.updated-a.updated);
- const go=async id=>{await openProject(id);importFiles(files)};
- menu(`Add ${files.length} image${files.length>1?'s':''} to…`,[...list.slice(0,6).map(p=>[p.name,'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/>',()=>go(p.id)]),
-  ['New booklet','<path d="M12 5v14M5 12h14"/>',async()=>{const p=newProject('Reference '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}),'8.5x11',12,.375);await dbPut('projects',p);go(p.id)}]])};
-$('#hInfo').addEventListener('click',()=>modal('About Folio',`<p style="margin:0;line-height:1.6;color:var(--mu)">Folio makes print-ready saddle-stitch booklets. Add images (or share them to Folio from any app), arrange pages, and export a PDF with bleed and trim boxes at 300 dpi.</p><p style="margin:0;line-height:1.6;color:var(--mu)"><b style="color:var(--ink)">Tips</b><br>Pinch to zoom · two fingers on a selected item to scale &amp; rotate · double-tap text to edit · ⋯ for spreads, guides and page numbers.</p>`,[{t:'Close',pri:1}]));
-}
-</script>
-</body>
-</html>

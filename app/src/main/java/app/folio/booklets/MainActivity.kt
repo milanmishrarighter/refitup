@@ -26,7 +26,12 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import java.io.File
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
+
+    /** Share window: transparent, shows only the "Save to Folio" sheet. */
+    protected open val isShare = false
+    /** JSON handed to the page on boot ({"share":{...}} for the share window). */
+    @Volatile var bootPayload: String = "{}"
 
     lateinit var webView: WebView
         private set
@@ -60,7 +65,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
 
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val bg = if (dark) 0xFF141416.toInt() else 0xFFFFFFFF.toInt()
+        val bg = if (isShare) Color.TRANSPARENT else if (dark) 0xFF141416.toInt() else 0xFFFFFFFF.toInt()
 
         val root = FrameLayout(this).apply { setBackgroundColor(bg) }
         webView = WebView(this).apply {
@@ -152,15 +157,21 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 webView.evaluateJavascript("(window.folioBack?window.folioBack():false)") { r ->
-                    if (r != "true") moveTaskToBack(true)
+                    if (r != "true") { if (isShare) finish() else moveTaskToBack(true) }
                 }
             }
         })
 
-        handleShareIntent(intent)
-
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState)
-        if (webView.url == null) webView.loadUrl("https://$APP_HOST/assets/www/index.html")
+        if (isShare) {
+            // copy shared files first, then show the window
+            Thread {
+                bootPayload = buildSharePayload(intent)
+                runOnUiThread { webView.loadUrl("https://$APP_HOST/assets/index.html?share=1") }
+            }.start()
+        } else {
+            if (savedInstanceState != null) webView.restoreState(savedInstanceState)
+            if (webView.url == null) webView.loadUrl("https://$APP_HOST/assets/index.html")
+        }
     }
 
     private var lastInsets = intArrayOf(0, 0, 0, 0)
@@ -176,12 +187,6 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleShareIntent(intent)
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
@@ -192,20 +197,19 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun handleShareIntent(intent: Intent?) {
-        if (intent == null) return
-        val uris = mutableListOf<Uri>()
-        when (intent.action) {
-            Intent.ACTION_SEND -> intent.parcelable<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
-            Intent.ACTION_SEND_MULTIPLE -> intent.parcelableList<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
-            else -> return
+    private fun buildSharePayload(intent: Intent?): String {
+        val sh = org.json.JSONObject()
+        if (intent != null) {
+            val uris = mutableListOf<Uri>()
+            when (intent.action) {
+                Intent.ACTION_SEND -> if (intent.type?.startsWith("image/") == true) intent.parcelable<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
+                Intent.ACTION_SEND_MULTIPLE -> intent.parcelableList<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
+            }
+            sh.put("text", intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: "")
+            sh.put("subject", intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE) ?: "")
+            sh.put("images", org.json.JSONArray(uris.mapNotNull { bridge.copyToShared(it) }))
         }
-        intent.action = null // don't re-import on config change
-        if (uris.isEmpty()) return
-        Thread {
-            val urls = uris.mapNotNull { bridge.copyToShared(it) }
-            if (urls.isNotEmpty()) bridge.deliverShared(urls)
-        }.start()
+        return org.json.JSONObject().put("share", sh).toString()
     }
 
     fun sharedDir(): File = File(cacheDir, "shared").apply { mkdirs() }
