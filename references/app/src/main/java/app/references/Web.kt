@@ -25,6 +25,8 @@ sealed interface Picture {
 data class Draft(
     val url: String,
     val title: String,
+    /** The page's own description, shown while saving. */
+    val about: String = "",
     val note: String = "",
     val images: List<Picture> = emptyList(),
     val picked: Int = 0,
@@ -95,7 +97,7 @@ return hit})()"""
       var urls=found.map(function(f){return f[0]}),og=meta('og:image');
       if(og) urls.push(abs(og));
       urls=urls.filter(function(u,i){return u&&urls.indexOf(u)==i}).slice(0,10);
-      return JSON.stringify({title:document.title||meta('og:title'),images:urls});
+      return JSON.stringify({title:document.title||meta('og:title'),about:meta('og:description')||meta('description'),cover:og?abs(og):'',images:urls});
     })()"""
 
     /** What's under your finger, as fractions of the screen: a picture, a link, or both. */
@@ -122,6 +124,7 @@ return hit})()"""
 
     /** For links shared from other apps: the page's own title and preview picture. */
     suspend fun preview(context: Context, url: String): Draft = withContext(Dispatchers.IO) {
+        if (hostOf(url).removePrefix("mobile.") in setOf("x.com", "twitter.com")) runCatching { return@withContext post(context, url) }
         runCatching {
             val c = open(context, url, null)
             try {
@@ -134,9 +137,19 @@ return hit})()"""
                     ?: ""
                 val image = (tags["og:image:secure_url"] ?: tags["og:image"] ?: tags["twitter:image"])
                     ?.let { runCatching { URL(URL(landed), it).toString() }.getOrNull() }
-                Draft(page, title, images = listOfNotNull(image?.let(Picture::Remote)))
+                Draft(page, title, about = (tags["og:description"] ?: tags["description"]).orEmpty(), images = listOfNotNull(image?.let(Picture::Remote)))
             } finally { c.disconnect() }
         }.getOrElse { Draft(cleanUrl(url), "") }
+    }
+
+    /** X shows nothing to visitors, but has a public address for exactly this. */
+    private fun post(context: Context, url: String): Draft {
+        val c = open(context, "https://publish.twitter.com/oembed?omit_script=1&dnt=true&url=" + java.net.URLEncoder.encode(url, "UTF-8"), null)
+        try {
+            val o = JSONObject(String(c.inputStream.use { it.readUpTo(200_000, strict = true) }))
+            val text = Regex("<p[^>]*>(.*?)</p>", RegexOption.DOT_MATCHES_ALL).find(o.optString("html"))?.groupValues?.get(1).orEmpty()
+            return Draft(cleanUrl(url), "${o.getString("author_name")} on X", about = unescape(text.replace(Regex("<br\\s*/?>"), "\n").replace(Regex("<[^>]+>"), "")).trim())
+        } finally { c.disconnect() }
     }
 
     fun metaTags(html: String): Map<String, String> {

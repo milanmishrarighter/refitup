@@ -1,6 +1,11 @@
 package app.references.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -64,6 +70,9 @@ fun LibraryScreen(
     onDelete: (Set<String>) -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
+    onSync: () -> Unit,
+    onSyncSettings: () -> Unit,
+    syncing: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -98,6 +107,7 @@ fun LibraryScreen(
                 Text(name ?: "Saved", Modifier.weight(1f), style = if (board == null) TitleStyle else HeadStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (lib.refs.isNotEmpty()) IconButton(Icons.Search, "Search", { query = "" })
                 if (shown.size > 1) IconButton(Icons.Shuffle, "Scroll through, shuffled", { onOpen(shown.map { it.id }.shuffled(), 0) })
+                if (board == null) IconButton(Icons.Sync, "Sync to GitHub", onSync, Modifier.spinning(syncing))
                 if (board != Library.UNSORTED) IconButton(Icons.More, "More", { sheet = "more" })
             }
         }
@@ -168,6 +178,7 @@ fun LibraryScreen(
                 MenuRow(Icons.Trash, "Delete collection", { sheet = "delete" }, color = Danger)
             } else {
                 MenuRow(Icons.Plus, "New collection", { sheet = "new" })
+                MenuRow(Icons.Sync, "GitHub sync settings", { close(); onSyncSettings() })
                 MenuRow(Icons.Up, "Back up to a file", { close(); onBackup() })
                 MenuRow(Icons.Down, "Restore from a backup", { close(); onRestore() })
             }
@@ -183,6 +194,13 @@ private fun Modifier.bleed(side: Dp) = layout { measurable, constraints ->
     val extra = side.roundToPx() * 2
     val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
     layout(constraints.maxWidth, placed.height) { placed.place(-side.roundToPx(), 0) }
+}
+
+@Composable
+private fun Modifier.spinning(on: Boolean): Modifier {
+    if (!on) return this
+    val turn by rememberInfiniteTransition(label = "sync").animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "sync")
+    return graphicsLayer { rotationZ = turn }
 }
 
 @Composable

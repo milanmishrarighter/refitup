@@ -42,6 +42,7 @@ object Store {
     fun init(context: Context) {
         if (::app.isInitialized) return
         app = context.applicationContext
+        Sync.init(app)
         dir = File(app.filesDir, "refs")
         imageDir.mkdirs()
         draftDir.deleteRecursively()
@@ -122,8 +123,24 @@ object Store {
         if (chosen is Picture.Stored) return
         // If the site won't hand over the picture, the snapshot of the screen is better than nothing.
         val tries = listOf(chosen) + draft.images.filter { it is Picture.Local && it != chosen }
-        val stored = tries.firstNotNullOfOrNull { runCatching { store(it, draft.url) }.getOrNull() } ?: return
-        edit { lib -> lib.copy(refs = lib.refs.map { if (it.id == id) it.copy(image = stored.first, ratio = stored.second) else it }) }
+        attach(id, tries, draft.url)
+    }
+
+    /** Stores the first picture that works. */
+    private suspend fun attach(id: String, tries: List<Picture>, page: String): Boolean {
+        for (p in tries) {
+            val (name, ratio) = runCatching { store(p, page) }.getOrNull() ?: continue
+            val from = (p as? Picture.Remote)?.url?.takeIf { it.startsWith("http") }
+            edit { lib -> lib.copy(refs = lib.refs.map { if (it.id == id) it.copy(image = name, ratio = ratio, picture = from) else it }) }
+            return true
+        }
+        return false
+    }
+
+    /** Saves that arrived by sync are text only; fetch their pictures again. */
+    suspend fun findPictures(ids: Set<String>) = ids.forEach { id ->
+        val ref = flow.value.refs.firstOrNull { it.id == id && it.image == null && it.url.isNotEmpty() } ?: return@forEach
+        if (!attach(id, listOfNotNull(ref.picture?.let(Picture::Remote)), ref.url)) attach(id, Web.preview(app, ref.url).images, ref.url)
     }
 
     private suspend fun store(p: Picture, page: String): Pair<String, Float> = withContext(Dispatchers.IO) {

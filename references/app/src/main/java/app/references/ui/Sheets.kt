@@ -1,11 +1,14 @@
 package app.references.ui
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -18,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -35,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,47 +54,56 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.references.Board
 import app.references.Draft
 import app.references.Library
 import app.references.Picture
 import app.references.Site
 import app.references.Store
+import app.references.Sync
 import app.references.Web
 import app.references.hostOf
 import app.references.newId
 import app.references.typedUrl
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun Sheet(onDismiss: () -> Unit, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Raised,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         scrimColor = Color.Black.copy(alpha = 0.6f),
-    ) { Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp)) { content() } }
+    ) { if (scroll) Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp)) { content() } else content() }
 }
 
 @Composable
 fun Field(
     value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
-    singleLine: Boolean = true, url: Boolean = false, focus: Boolean = false, onDone: (() -> Unit)? = null,
+    singleLine: Boolean = true, url: Boolean = false, focus: Boolean = false, secret: Boolean = false, onDone: (() -> Unit)? = null,
 ) {
     val requester = remember { FocusRequester() }
     BasicTextField(
         value, onChange, modifier.fillMaxWidth().focusRequester(requester), textStyle = BodyStyle, singleLine = singleLine, maxLines = if (singleLine) 1 else 5,
         cursorBrush = SolidColor(Ink),
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             capitalization = if (url) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
-            keyboardType = if (url) KeyboardType.Uri else KeyboardType.Text,
+            keyboardType = if (secret) KeyboardType.Password else if (url) KeyboardType.Uri else KeyboardType.Text,
             imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
         ),
         keyboardActions = KeyboardActions(onDone = { if (onDone != null) onDone() else defaultKeyboardAction(ImeAction.Done) }),
@@ -116,67 +132,108 @@ fun PictureView(picture: Picture, page: String, modifier: Modifier = Modifier, s
     AsyncImage(request, null, modifier, contentScale = scale)
 }
 
-/** Save something new, or change a save. [draft] null means its details are still loading. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Save something new, or change a save. While [loading], the link's preview is still on its way; you can already
+ * write a note and pick collections, and Save waits for it a moment.
+ */
 @Composable
-fun SaveSheet(lib: Library, draft: Draft?, busy: Boolean = false, onDismiss: () -> Unit, onDelete: (() -> Unit)? = null, onSave: (Draft) -> Unit) = Sheet(onDismiss) {
-    if (draft == null) {
-        Text("Getting the page…", Modifier.padding(vertical = 40.dp), style = BodyStyle.copy(color = Soft))
-        return@Sheet
-    }
-    var title by remember(draft) { mutableStateOf(draft.title) }
-    var note by remember(draft) { mutableStateOf(draft.note) }
-    var picked by remember(draft) { mutableStateOf(draft.picked) }
-    var boards by remember(draft) { mutableStateOf(draft.boards) }
-    var naming by remember { mutableStateOf<String?>(null) }
-    fun addBoard() {
-        naming?.takeIf { it.isNotBlank() }?.let { boards = boards + Store.addBoard(it) }
-        naming = null
+fun SaveSheet(
+    lib: Library, draft: Draft, busy: Boolean = false, loading: Boolean = false,
+    onDismiss: () -> Unit, onDelete: (() -> Unit)? = null, onSave: (Draft) -> Unit,
+) = Sheet(onDismiss, scroll = false) {
+    // Null until you change it, so a preview that arrives late fills in only what you haven't touched.
+    var title by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<Int?>(null) }
+    var chosen by remember { mutableStateOf<Set<String>?>(null) }
+    var find by remember { mutableStateOf("") }
+    var waiting by remember { mutableStateOf(false) }
+    val boards = chosen ?: draft.boards
+    val cover = picked ?: draft.picked
+
+    LaunchedEffect(waiting, loading) {
+        if (!waiting) return@LaunchedEffect
+        if (loading) delay(8000)
+        // A new name typed but not confirmed still counts.
+        val typed = find.takeIf { it.isNotBlank() && boardsLike(lib, it).isEmpty() }?.let(Store::addBoard)
+        onSave(draft.copy(title = title ?: draft.title, note = note ?: draft.note, picked = cover, boards = boards + setOfNotNull(typed)))
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (draft.editing == null) "Save" else "Edit save", Modifier.weight(1f), style = HeadStyle)
-        if (draft.url.isNotEmpty()) Text(hostOf(draft.url), style = SmallStyle, maxLines = 1)
-    }
-    if (draft.images.isNotEmpty()) {
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Text(if (draft.editing == null) "Save to References" else "Edit save", style = HeadStyle)
         Spacer(Modifier.height(14.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(draft.images) { i, p ->
-                val on = i == picked
-                PictureView(
-                    p, draft.url,
-                    Modifier.size(104.dp, 128.dp).clip(RoundedCornerShape(14.dp)).background(Fill)
-                        .then(if (on) Modifier.border(2.dp, Ink, RoundedCornerShape(14.dp)) else Modifier)
-                        .clickable(onClickLabel = "Use this picture", role = Role.RadioButton) { picked = i },
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Fill)) {
+            draft.images.getOrNull(cover)?.let { PictureView(it, draft.url, Modifier.fillMaxWidth().height(180.dp).background(Line)) }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (draft.url.isEmpty()) "Picture" else if (loading) "${hostOf(draft.url)}  ·  getting the preview…" else hostOf(draft.url), style = SmallStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicTextField(
+                    title ?: draft.title, { title = it }, Modifier.fillMaxWidth(), textStyle = BodyStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 3, cursorBrush = SolidColor(Ink),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    decorationBox = { inner -> Box { if ((title ?: draft.title).isEmpty()) Text("Title", style = BodyStyle.copy(color = Soft)); inner() } },
                 )
+                val under = draft.about.ifBlank { if (draft.title.isBlank()) draft.url else "" }
+                if (under.isNotBlank()) Text(under, style = SmallStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-    }
-    Spacer(Modifier.height(14.dp))
-    Field(title, "Title", { title = it })
-    Spacer(Modifier.height(8.dp))
-    Field(note, "Note (optional)", { note = it }, singleLine = false)
-    Spacer(Modifier.height(18.dp))
-    Text("Collections", style = SmallStyle)
-    Spacer(Modifier.height(8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        lib.boards.forEach { b -> Pill(b.name, b.id in boards, { boards = if (b.id in boards) boards - b.id else boards + b.id }) }
-        if (naming == null) Pill("+ New", false, { naming = "" })
-    }
-    naming?.let { n ->
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Field(n, "Collection name", { naming = it }, Modifier.weight(1f), focus = true, onDone = ::addBoard)
-            IconButton(Icons.Check, "Add collection", ::addBoard)
+        if (draft.images.size > 1) {
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(draft.images) { i, p ->
+                    PictureView(
+                        p, draft.url,
+                        Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Fill)
+                            .then(if (i == cover) Modifier.border(2.dp, Ink, RoundedCornerShape(12.dp)) else Modifier)
+                            .clickable(onClickLabel = "Use this picture", role = Role.RadioButton) { picked = i },
+                    )
+                }
+            }
         }
+        Spacer(Modifier.height(10.dp))
+        Field(note ?: draft.note, "Note (optional)", { note = it }, singleLine = false)
+        Spacer(Modifier.height(18.dp))
+        BoardPicker(lib, boards, { chosen = it }, find) { find = it }
+        Spacer(Modifier.height(16.dp))
     }
-    Spacer(Modifier.height(20.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (onDelete != null) BigButton("Delete", onDelete, quiet = true, color = Danger)
-        BigButton(if (busy) "Saving…" else if (draft.editing == null) "Save" else "Done", {
-            val typed = naming?.takeIf { it.isNotBlank() }?.let(Store::addBoard) // a name typed but not confirmed still counts
-            onSave(draft.copy(title = title, note = note, picked = picked, boards = if (typed != null) boards + typed else boards))
-        }, Modifier.weight(1f), enabled = !busy)
+    Row(Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (onDelete != null) BigButton("Delete", onDelete, quiet = true, color = Danger) else BigButton("Cancel", onDismiss, quiet = true)
+        val saving = busy || waiting
+        BigButton(if (saving) "Saving…" else if (draft.editing == null) "Save" else "Done", { waiting = true }, Modifier.weight(1f), enabled = !saving)
+    }
+}
+
+/** Collections whose name contains [text]; the ones you used last come first. */
+private fun boardsLike(lib: Library, text: String): List<Board> {
+    val lastUsed = lib.boards.associate { b -> b.id to lib.refs.indexOfFirst { b.id in it.boards }.let { if (it < 0) Int.MAX_VALUE else it } }
+    return lib.boards.filter { it.name.contains(text.trim(), ignoreCase = true) }.sortedBy { lastUsed[it.id] }
+}
+
+/** One box to search your collections or make a new one. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+fun BoardPicker(lib: Library, chosen: Set<String>, onChange: (Set<String>) -> Unit, find: String, onFind: (String) -> Unit) {
+    val name = find.trim()
+    val matches = boardsLike(lib, name)
+    val exact = matches.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    val shown = if (name.isEmpty()) matches.filter { it.id in chosen } + matches.filter { it.id !in chosen }.take(12) else matches
+    fun add(id: String) { onChange(chosen + id); onFind("") }
+    // Keep pills where they are while you tap them.
+    val order = remember(name, lib.boards) { shown }
+    // With the keyboard open there's little room: keep the results in sight, not only the box.
+    val inView = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused, name) { if (focused) { delay(300); inView.bringIntoView() } }
+    Column(Modifier.bringIntoViewRequester(inView)) {
+        Text("Collections", style = SmallStyle)
+        Spacer(Modifier.height(8.dp))
+        Field(find, if (lib.boards.isEmpty()) "Name a collection" else "Search or make a new one", onFind, Modifier.onFocusChanged { focused = it.isFocused }, onDone = {
+            if (name.isNotEmpty()) add((exact ?: matches.singleOrNull())?.id ?: Store.addBoard(name))
+        })
+        Spacer(Modifier.height(10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            order.forEach { b -> Pill(b.name, b.id in chosen, { if (b.id in chosen) onChange(chosen - b.id) else if (name.isEmpty()) onChange(chosen + b.id) else add(b.id) }) }
+            if (name.isNotEmpty() && exact == null) Pill("+ Make “$name”", false, { add(Store.addBoard(name)) })
+            if (matches.size > shown.size) Text("${matches.size - shown.size} more, search to find them", Modifier.padding(vertical = 11.dp), style = SmallStyle)
+        }
     }
 }
 
@@ -276,20 +333,59 @@ fun ConfirmSheet(title: String, body: String, button: String, onDismiss: () -> U
 }
 
 /** Put several saves into collections at once. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoardsSheet(lib: Library, count: Int, onDismiss: () -> Unit, onSave: (Set<String>) -> Unit) = Sheet(onDismiss) {
     var boards by remember { mutableStateOf(emptySet<String>()) }
-    var naming by remember { mutableStateOf("") }
+    var find by remember { mutableStateOf("") }
     Text("Add $count to…", style = HeadStyle)
     Spacer(Modifier.height(14.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        lib.boards.forEach { b -> Pill(b.name, b.id in boards, { boards = if (b.id in boards) boards - b.id else boards + b.id }) }
-    }
-    Spacer(Modifier.height(if (lib.boards.isEmpty()) 0.dp else 12.dp))
-    Field(naming, "New collection", { naming = it })
+    BoardPicker(lib, boards, { boards = it }, find) { find = it }
     Spacer(Modifier.height(20.dp))
-    BigButton("Add", {
-        onSave(if (naming.isBlank()) boards else boards + Store.addBoard(naming))
-    }, Modifier.fillMaxWidth(), enabled = boards.isNotEmpty() || naming.isNotBlank())
+    val typed = find.isNotBlank() && boardsLike(lib, find).isEmpty()
+    BigButton("Add", { onSave(boards + setOfNotNull(if (typed) Store.addBoard(find) else null)) }, Modifier.fillMaxWidth(), enabled = boards.isNotEmpty() || typed)
+}
+
+/** Connect a private GitHub repo, once. */
+@Composable
+fun SyncSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, onDisconnect: () -> Unit, onSynced: (Sync.Outcome) -> Unit) = Sheet(onDismiss) {
+    val connected = remember { Sync.ready }
+    var repo by remember { mutableStateOf(Sync.repo) }
+    var token by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val address = repo.trim().removePrefix("https://").removePrefix("github.com/").removeSuffix("/").removeSuffix(".git")
+
+    Text("Sync to GitHub", style = HeadStyle)
+    Spacer(Modifier.height(8.dp))
+    Text("Keeps your links, notes and collection names in a text file in a private repo you own. Pictures stay on this phone.", style = BodyStyle.copy(color = Soft))
+    if (connected && Sync.last > 0) Text("Last synced " + DateUtils.getRelativeTimeSpanString(Sync.last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS), Modifier.padding(top = 8.dp), style = SmallStyle)
+    Spacer(Modifier.height(12.dp))
+    if (!connected) {
+        MenuRow(Icons.Open, "1. Make a private repo", { onOpen("https://github.com/new?name=references-data&visibility=private") })
+        MenuRow(Icons.Open, "2. Make a token", { onOpen("https://github.com/settings/personal-access-tokens/new?name=References+app&contents=write") })
+        Text("On the token page choose “Only select repositories” and pick that repo. Contents needs “Read and write”.", Modifier.padding(start = 36.dp, bottom = 14.dp), style = SmallStyle)
+    }
+    Field(repo, "Repo, like you/references-data", { repo = it }, url = true)
+    Spacer(Modifier.height(8.dp))
+    Field(token, if (connected) "Token saved. Paste a new one to replace it" else "Token, starts with github_pat_", { token = it }, url = true, secret = true)
+    problem?.let { Text(it, Modifier.padding(top = 12.dp), style = BodyStyle.copy(color = Danger)) }
+    Spacer(Modifier.height(20.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (connected) BigButton("Disconnect", onDisconnect, quiet = true, color = Danger, enabled = !busy)
+        BigButton(if (busy) "Syncing…" else if (connected) "Save and sync" else "Connect", {
+            if (!Regex("[\\w.-]+/[\\w.-]+").matches(address)) { problem = "The repo should look like you/references-data"; return@BigButton }
+            busy = true
+            problem = null
+            scope.launch {
+                Sync.connect(address, token.trim())
+                runCatching { Sync.now() }.onSuccess(onSynced).onFailure {
+                    if (it is CancellationException) throw it
+                    if (!connected) Sync.disconnect() // a first try that failed isn't a connection
+                    problem = Sync.explain(it)
+                }
+                busy = false
+            }
+        }, Modifier.weight(1f), enabled = !busy && address.isNotEmpty() && (connected || token.isNotBlank()))
+    }
 }

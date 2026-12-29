@@ -78,6 +78,7 @@ import app.references.ui.SiteActions
 import app.references.ui.SiteMenu
 import app.references.ui.SiteSheet
 import app.references.ui.Soft
+import app.references.ui.SyncSheet
 import app.references.ui.Viewer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,6 +100,8 @@ class MainActivity : ComponentActivity() {
     private var searching by mutableStateOf<Site?>(null)
     /** Kept between sites, so you can look for the same thing on the next one. */
     private var lastSearch = ""
+    private var syncing by mutableStateOf(false)
+    private var syncSettings by mutableStateOf(false)
     /** A page from outside your panel, open in a temporary pill. */
     private var guest by mutableStateOf<Site?>(null)
 
@@ -209,7 +212,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun editDraft(ref: Ref) = Draft(ref.url, ref.title, ref.note, listOfNotNull(ref.image?.let(Picture::Stored)), 0, ref.boards, ref.id)
+    private fun editDraft(ref: Ref) = Draft(ref.url, ref.title, note = ref.note, images = listOfNotNull(ref.image?.let(Picture::Stored)), boards = ref.boards, editing = ref.id)
 
     private fun commit(d: Draft) {
         draft = null
@@ -231,6 +234,21 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
     private fun pickFile(open: () -> Unit) { runCatching(open).onFailure { toast = Toast("This phone has no file picker") } }
+
+    private fun sync() {
+        if (!Sync.ready) { syncSettings = true; return }
+        if (syncing) return
+        syncing = true
+        Store.scope.launch {
+            runCatching { Sync.now() }.onSuccess(::synced).onFailure { toast = Toast(Sync.explain(it), "Settings") { syncSettings = true } }
+            syncing = false
+        }
+    }
+
+    private fun synced(o: Sync.Outcome) {
+        toast = Toast(if (o.added.isNotEmpty()) "Synced, ${o.added.size} new here" else if (o.sent) "Synced to GitHub" else "Already up to date")
+        if (o.added.isNotEmpty()) Store.scope.launch { Store.findPictures(o.added) }
+    }
 
     private fun openOutside(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { toast = Toast("No browser found") }
 
@@ -259,7 +277,7 @@ class MainActivity : ComponentActivity() {
                         lib, board, { board = it }, { ids, start -> viewing = Viewing(ids, start) }, ::delete,
                         onBackup = { pickFile { backupTo.launch("References ${LocalDate.now()}.zip") } },
                         onRestore = { pickFile { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } },
-                        onBack = ::closeLibrary,
+                        onSync = ::sync, onSyncSettings = { syncSettings = true }, syncing = syncing, onBack = ::closeLibrary,
                     )
                     ToastView(Modifier.align(Alignment.BottomCenter))
                 }
@@ -303,6 +321,10 @@ class MainActivity : ComponentActivity() {
             openSite(s)
         }
         editing?.let { e -> SiteSheet(e, { editing = null }) { editing = null; changeSite(it) } }
+        if (syncSettings) SyncSheet(
+            onDismiss = { syncSettings = false }, onOpen = ::openOutside,
+            onDisconnect = { Sync.disconnect(); syncSettings = false; toast = Toast("Disconnected. Your file on GitHub stays") },
+        ) { synced(it); syncSettings = false }
         searching?.let { s ->
             SearchSheet(s.name, lastSearch, { searching = null }) { words ->
                 searching = null

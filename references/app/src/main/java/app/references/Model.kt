@@ -60,6 +60,8 @@ data class Ref(
     val ratio: Float = 1f,
     val boards: Set<String> = emptySet(),
     val createdAt: Long = 0,
+    /** Where [image] came from, so a synced save can get its picture back on another phone. */
+    val picture: String? = null,
 )
 
 data class Library(
@@ -103,7 +105,7 @@ data class Library(
         .put("refs", JSONArray(refs.map {
             JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("note", it.note)
                 .put("image", it.image ?: "").put("ratio", it.ratio.toDouble())
-                .put("boards", JSONArray(it.boards.toList())).put("createdAt", it.createdAt)
+                .put("boards", JSONArray(it.boards.toList())).put("createdAt", it.createdAt).put("picture", it.picture ?: "")
         }))
         .put("lastSite", lastSite ?: "")
         .put("lastBoards", JSONArray(lastBoards.toList()))
@@ -145,6 +147,7 @@ data class Library(
                         image = it.optString("image").takeIf(::isImageName),
                         ratio = it.optDouble("ratio", 1.0).toFloat().let { r -> if (r.isFinite() && r > 0f) r else 1f },
                         boards = strings(it.optJSONArray("boards")).intersect(known), createdAt = it.optLong("createdAt"),
+                        picture = it.optString("picture").ifEmpty { null },
                     )
                 },
                 lastSite = o.optString("lastSite").ifEmpty { null },
