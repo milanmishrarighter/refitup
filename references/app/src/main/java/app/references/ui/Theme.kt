@@ -84,9 +84,9 @@ fun Pill(
 }
 
 @Composable
-fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Ink, fill: Color = Color.Transparent, enabled: Boolean = true) {
+fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Ink, fill: Color = Color.Transparent, enabled: Boolean = true, onLongClick: (() -> Unit)? = null) {
     Box(
-        modifier.size(48.dp).clip(CircleShape).background(fill).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+        modifier.size(48.dp).clip(CircleShape).background(fill).combinedClickable(enabled = enabled, role = Role.Button, onClickLabel = label, onLongClick = onLongClick, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, Modifier.size(22.dp), tint = if (enabled) tint else tint.copy(alpha = 0.35f)) }
 }
@@ -135,6 +135,8 @@ object Icons {
     val Folder = icon("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z")
     val Check = icon("M20 6L9 17l-5-5")
     val Home = icon("M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", "M9 21v-8h6v8")
+    val Popular = icon("M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z")
+    val Top = icon("M5 3h14", "M18 13l-6-6-6 6", "M12 7v14")
     val Reload = icon("M21 12a9 9 0 1 1-2.6-6.4L21 8", "M21 3v5h-5")
     val Link = icon("M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7", "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7")
     val Moon = icon("M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z")

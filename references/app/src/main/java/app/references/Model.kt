@@ -6,7 +6,46 @@ import java.net.URI
 import java.util.UUID
 
 /** A permanent tab: one pill in the bottom panel. */
-data class Site(val id: String, val name: String, val url: String, val darken: Boolean = true)
+data class Site(
+    val id: String,
+    val name: String,
+    val url: String,
+    /** Recolour a site that has no dark theme of its own. Off unless you ask: it looks wrong on many sites. */
+    val darken: Boolean = false,
+    /** Pages you picked yourself; otherwise the ones in [Shortcuts] are used. In [search], %s stands for the words. */
+    val popular: String? = null,
+    val search: String? = null,
+) {
+    val popularPage get() = popular ?: Shortcuts.KNOWN[siteKey(url)]?.popular
+    val searchPage get() = search ?: Shortcuts.KNOWN[siteKey(url)]?.search
+}
+
+/** Where the starting sites keep their popular page and their search results. */
+class Shortcuts(val popular: String, val search: String) {
+    companion object {
+        val KNOWN = mapOf(
+            "artstation" to Shortcuts("https://www.artstation.com/?sort_by=trending&dimension=all", "https://www.artstation.com/search?sort_by=relevance&query=%s"),
+            "pinterest" to Shortcuts("https://www.pinterest.com/ideas/", "https://www.pinterest.com/search/pins/?q=%s"),
+            "behance" to Shortcuts("https://www.behance.net/galleries", "https://www.behance.net/search/projects/?search=%s"),
+            "dribbble" to Shortcuts("https://dribbble.com/shots/popular", "https://dribbble.com/search/%s"),
+            "pexels" to Shortcuts("https://www.pexels.com/discover/", "https://www.pexels.com/search/%s/"),
+            "pixabay" to Shortcuts("https://pixabay.com/images/search/?order=popular", "https://pixabay.com/images/search/%s/"),
+            "unsplash" to Shortcuts("https://unsplash.com/explore", "https://unsplash.com/s/photos/%s"),
+        )
+    }
+}
+
+private val SEARCH_WORDS = Regex("([?&](?:q|query|search|s|k|term|keyword|keywords|text)=)[^&#]+", RegexOption.IGNORE_CASE)
+private val SEARCH_PATH = Regex("(/search/)[^/?#]+(/?)$", RegexOption.IGNORE_CASE)
+
+/** A page of search results becomes a pattern for searching anything; other pages stay as they are. */
+fun searchPattern(url: String): String = when {
+    SEARCH_WORDS.containsMatchIn(url) -> SEARCH_WORDS.replaceFirst(url, "$1%s")
+    else -> SEARCH_PATH.replaceFirst(url, "$1%s$2")
+}
+
+fun fillSearch(pattern: String, words: String): String =
+    pattern.replace("%s", java.net.URLEncoder.encode(words.trim(), "UTF-8").replace("+", "%20"))
 
 /** A user-made collection. (Named Board so it doesn't clash with kotlin.collections.Collection.) */
 data class Board(val id: String, val name: String, val createdAt: Long)
@@ -58,8 +97,8 @@ data class Library(
     }
 
     fun toJson(): JSONObject = JSONObject()
-        .put("version", 1)
-        .put("sites", JSONArray(sites.map { JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("darken", it.darken) }))
+        .put("version", 2)
+        .put("sites", JSONArray(sites.map { JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("darken", it.darken).put("popular", it.popular ?: "").put("search", it.search ?: "") }))
         .put("boards", JSONArray(boards.map { JSONObject().put("id", it.id).put("name", it.name).put("createdAt", it.createdAt) }))
         .put("refs", JSONArray(refs.map {
             JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("note", it.note)
@@ -93,10 +132,12 @@ data class Library(
             fun <T> list(key: String, f: (JSONObject) -> T): List<T> =
                 o.optJSONArray(key)?.let { a -> (0 until a.length()).map { f(a.getJSONObject(it)) } } ?: emptyList()
             fun strings(a: JSONArray?): Set<String> = a?.let { (0 until it.length()).map(it::getString).toSet() } ?: emptySet()
+            // Version 1 darkened every site by default, so its "on" was never a choice.
+            val chosen = o.optInt("version", 1) >= 2
             val boards = list("boards") { Board(it.getString("id"), it.getString("name"), it.optLong("createdAt")) }
             val known = boards.map { it.id }.toSet()
             return Library(
-                sites = list("sites") { Site(it.getString("id"), it.getString("name"), it.getString("url"), it.optBoolean("darken", true)) },
+                sites = list("sites") { Site(it.getString("id"), it.getString("name"), it.getString("url"), chosen && it.optBoolean("darken"), it.optString("popular").ifEmpty { null }, it.optString("search").ifEmpty { null }) },
                 boards = boards,
                 refs = list("refs") {
                     Ref(
@@ -131,6 +172,9 @@ fun newId(): String = UUID.randomUUID().toString()
 
 fun hostOf(url: String): String =
     runCatching { URI(url.substringBefore('?').substringBefore('#')).host }.getOrNull()?.lowercase()?.removePrefix("www.") ?: ""
+
+/** "https://www.site.com/a/b" → "https://www.site.com/" */
+fun rootOf(url: String): String = url.split('/', '?', '#', limit = 4).take(3).joinToString("/") + "/"
 
 private val SECOND_LEVEL = setOf("co", "com", "net", "org", "gov", "edu", "ac")
 

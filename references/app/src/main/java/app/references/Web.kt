@@ -34,6 +34,39 @@ data class Draft(
 )
 
 object Web {
+    /**
+     * For sites whose scripts cancel vertical drags and leave the page stuck: a one-finger drag up or down can't be
+     * cancelled while something under the finger can still scroll that way. Sideways swipes and pinches are left alone.
+     */
+    const val FREE_SCROLL = """(function(){
+var x=0,y=0,cancel=Event.prototype.preventDefault;
+addEventListener('touchstart',function(e){x=e.touches[0].clientX;y=e.touches[0].clientY},{capture:true,passive:true});
+function room(n,down){
+  for(;n;n=n.parentElement){
+    var root=n===document.scrollingElement,o=getComputedStyle(n).overflowY;
+    if(!(root?o!=='hidden':o==='auto'||o==='scroll'))continue;
+    if(down?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1)return true;
+  }
+  return false;
+}
+Event.prototype.preventDefault=function(){
+  if(this.type==='touchmove'&&this.touches&&this.touches.length===1){
+    var dx=this.touches[0].clientX-x,dy=this.touches[0].clientY-y;
+    if(Math.abs(dy)>Math.abs(dx)&&this.target instanceof Element&&room(this.target,dy>0))return;
+  }
+  return cancel.call(this);
+};
+})()"""
+
+    /** Back to the top, whether the page itself scrolls or a panel inside it. Returns 1 if anything moved. */
+    const val TO_TOP = """(function(){
+var hit=0,seen=[];
+function up(n){for(;n;n=n.parentElement){if(seen.indexOf(n)>=0)return;seen.push(n);if(n.scrollTop>40){
+  n.scrollTop=Math.min(n.scrollTop,innerHeight*2);n.scrollTo({top:0,behavior:'smooth'});hit=1}}}
+[.25,.5,.75].forEach(function(p){up(document.elementFromPoint(innerWidth/2,innerHeight*p))});
+up(document.scrollingElement);
+return hit})()"""
+
     /** Finds pictures on the page. `best(img)` picks a sharp version without going overboard. */
     private const val HELPERS = """
       function abs(u){try{var h=new URL(u,document.baseURI).href;return /^(https?:|data:image)/.test(h)?h:''}catch(e){return ''}}

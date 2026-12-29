@@ -212,7 +212,7 @@ fun SiteSheet(site: Site?, onDismiss: () -> Unit, onSave: (Site) -> Unit) = Shee
 
 data class SiteActions(
     val home: () -> Unit, val reload: () -> Unit, val copy: () -> Unit, val share: () -> Unit, val external: () -> Unit,
-    val darken: (Boolean) -> Unit, val move: (Int) -> Unit, val edit: () -> Unit, val remove: () -> Unit, val pin: () -> Unit,
+    val darken: (Boolean) -> Unit, val resetPages: () -> Unit, val move: (Int) -> Unit, val edit: () -> Unit, val remove: () -> Unit, val pin: () -> Unit,
 )
 
 @Composable
@@ -234,10 +234,22 @@ fun SiteMenu(site: Site, pinned: Boolean, open: Boolean, first: Boolean, last: B
         MenuRow(Icons.Open, "Open in your browser", a.external)
     }
     MenuRow(Icons.Moon, "Darken this site", { a.darken(!site.darken) }) { Switch(site.darken, a.darken) }
+    if (site.popular != null || site.search != null) MenuRow(Icons.Popular, "Reset popular and search pages", a.resetPages)
     if (pinned) {
         MenuRow(Icons.Edit, "Edit name and address", a.edit)
         MenuRow(Icons.Trash, "Remove from panel", a.remove, color = Danger)
     }
+}
+
+@Composable
+fun SearchSheet(site: String, last: String, onDismiss: () -> Unit, onSearch: (String) -> Unit) = Sheet(onDismiss) {
+    var words by remember { mutableStateOf(last) }
+    val go = { if (words.isNotBlank()) onSearch(words.trim()) }
+    Text("Search $site", style = HeadStyle)
+    Spacer(Modifier.height(14.dp))
+    Field(words, "Castles, neon, serif type…", { words = it }, focus = true, onDone = go)
+    Spacer(Modifier.height(20.dp))
+    BigButton("Search", go, Modifier.fillMaxWidth(), enabled = words.isNotBlank())
 }
 
 @Composable

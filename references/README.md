@@ -3,7 +3,11 @@
 One place to browse art sites and keep what you like. An Android app for personal use, separate from ref-u-up.
 
 - **Browse** — each site is a pill in the bottom panel and runs as itself in a web view. Log in once per site.
-  Tap the active pill to go to the top, then the home page. Hold a pill for options (reorder, rename, reload, darken, remove).
+  Tap the active pill to go to the top, then the home page. Hold a pill for options (reorder, rename, darken, remove).
+- **Page icons** — above the pills: home, popular, search, back to top, reload. Hold home, popular or search to point it at the
+  page you're on; do it on a results page and the search icon learns that site's search. The starting pages are in `Shortcuts` (`Model.kt`).
+- **Dark** — sites are asked for their own dark theme, and theme settings you change on a site are kept. *Darken this site*
+  recolours a site that has none; it's off unless you turn it on for that site.
 - **Save** — the bookmark saves the page you're on. Press and hold a picture to save just that one.
   *Share → References* works from any other app, for links and images.
 - **Saved** — collections, search, notes, multi-select, and a full-screen viewer you swipe through (shuffle it for a feed of your own picks).

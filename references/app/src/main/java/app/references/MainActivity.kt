@@ -73,6 +73,7 @@ import app.references.ui.Line
 import app.references.ui.Pill
 import app.references.ui.ReferencesTheme
 import app.references.ui.SaveSheet
+import app.references.ui.SearchSheet
 import app.references.ui.SiteActions
 import app.references.ui.SiteMenu
 import app.references.ui.SiteSheet
@@ -95,6 +96,9 @@ class MainActivity : ComponentActivity() {
     private var editing by mutableStateOf<Site?>(null)
     private var adding by mutableStateOf(false)
     private var toast by mutableStateOf<Toast?>(null)
+    private var searching by mutableStateOf<Site?>(null)
+    /** Kept between sites, so you can look for the same thing on the next one. */
+    private var lastSearch = ""
     /** A page from outside your panel, open in a temporary pill. */
     private var guest by mutableStateOf<Site?>(null)
 
@@ -138,7 +142,7 @@ class MainActivity : ComponentActivity() {
 
     private fun visit(ref: Ref) {
         val site = Store.library.value.siteFor(ref.url)
-            ?: Site(GUEST, hostOf(ref.url), ref.url).also { guest = it }
+            ?: Site(GUEST, hostOf(ref.url), rootOf(ref.url)).also { guest = it }
         openSite(site, ref.url)
     }
 
@@ -148,6 +152,27 @@ class MainActivity : ComponentActivity() {
         guest = null
         if (showing) Store.library.value.let { l -> l.sites.firstOrNull { it.id == l.lastSite } ?: l.sites.firstOrNull() }?.let { browser.show(it) }
         if (libraryOpen) browser.setCovered(true)
+    }
+
+    private fun openPopular(site: Site) = site.popularPage?.let { browser.show(site, it) } ?: explainShortcut()
+
+    private fun openSearch(site: Site) {
+        val page = site.searchPage
+        when {
+            page == null -> explainShortcut()
+            "%s" in page -> searching = site
+            else -> browser.show(site, page)
+        }
+    }
+
+    private fun explainShortcut() { toast = Toast("Open the page you want, then hold this icon") }
+
+    /** Holding one of the page icons points it at the page you're on. */
+    private fun setShortcut(site: Site, label: String, change: (String) -> Site) {
+        val page = cleanUrl(browser.current?.url ?: return)
+        if (siteKey(page) != siteKey(site.url)) { toast = Toast("This page isn't on ${site.name}"); return }
+        changeSite(change(page))
+        toast = Toast("$label now opens this page", "Undo") { changeSite(site) }
     }
 
     /** The bookmark button: save the page you're on, or open what you saved from it. */
@@ -278,6 +303,13 @@ class MainActivity : ComponentActivity() {
             openSite(s)
         }
         editing?.let { e -> SiteSheet(e, { editing = null }) { editing = null; changeSite(it) } }
+        searching?.let { s ->
+            SearchSheet(s.name, lastSearch, { searching = null }) { words ->
+                searching = null
+                lastSearch = words
+                s.searchPage?.let { browser.show(s, fillSearch(it, words)) }
+            }
+        }
         menuFor?.let { asked ->
             val site = lib.sites.firstOrNull { it.id == asked.id } ?: guest?.takeIf { it.id == asked.id } ?: return@let
             val at = lib.sites.indexOf(site)
@@ -294,6 +326,7 @@ class MainActivity : ComponentActivity() {
                 share = { close(); shareText(cleanUrl(open!!.url)) },
                 external = { close(); openOutside(open!!.url) },
                 darken = { changeSite(site.copy(darken = it)) },
+                resetPages = { close(); changeSite(site.copy(popular = null, search = null)); toast = Toast("Back to the original pages") },
                 move = { by ->
                     Store.edit { l ->
                         val from = l.sites.indexOfFirst { it.id == site.id }
@@ -315,7 +348,7 @@ class MainActivity : ComponentActivity() {
                     close()
                     val url = open?.url ?: site.url
                     closeGuest()
-                    val kept = site.copy(id = newId(), url = "https://${hostOf(site.url)}/")
+                    val kept = site.copy(id = newId())
                     Store.edit { it.copy(sites = it.sites + kept) }
                     browser.show(kept, url)
                     openSiteQuietly(kept)
@@ -340,6 +373,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
                 if (tab != null && tab.problem == null && tab.progress < 1f && !libraryOpen) Box(Modifier.fillMaxWidth(tab.progress.coerceAtLeast(0.05f)).height(2.dp).background(Ink))
             }
+            if (tab != null && !libraryOpen) PageIcons(tab)
             Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(Icons.Grid, "Saved", { if (libraryOpen) { if (board != null) board = null else closeLibrary() } else openLibrary() }, tint = if (libraryOpen) Bg else Ink, fill = if (libraryOpen) Ink else Color.Transparent)
                 LazyRow(
@@ -357,6 +391,22 @@ class MainActivity : ComponentActivity() {
                 val saved = tab != null && lib.findByUrl(tab.url) != null
                 IconButton(if (saved) Icons.Bookmarked else Icons.Bookmark, if (saved) "Saved: edit" else "Save this page", ::savePage, enabled = tab != null && !libraryOpen)
             }
+        }
+    }
+
+    /** The pages of the site you're on. */
+    @Composable
+    private fun PageIcons(tab: Tab) {
+        val site = tab.site
+        val here = urlKey(tab.url)
+        val search = site.searchPage
+        fun shade(on: Boolean, set: Boolean = true) = if (on) Ink else if (set) Soft else Soft.copy(alpha = 0.4f)
+        Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 10.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+            IconButton(Icons.Home, "Home page", { browser.home() }, tint = shade(here == urlKey(site.url)), onLongClick = { setShortcut(site, "Home") { site.copy(url = it) } })
+            IconButton(Icons.Popular, "Popular", { openPopular(site) }, tint = shade(here == site.popularPage?.let(::urlKey), site.popularPage != null), onLongClick = { setShortcut(site, "Popular") { site.copy(popular = it) } })
+            IconButton(Icons.Search, "Search ${site.name}", { openSearch(site) }, tint = shade(search != null && here.startsWith(urlKey(search.substringBefore("%s"))), search != null), onLongClick = { setShortcut(site, "Search") { site.copy(search = searchPattern(it)) } })
+            IconButton(Icons.Top, "Back to top", { browser.top() }, tint = Soft)
+            IconButton(Icons.Reload, "Reload", { browser.reload() }, tint = Soft)
         }
     }
 

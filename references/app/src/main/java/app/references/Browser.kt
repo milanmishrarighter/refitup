@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -30,6 +31,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 /** One pill's browsing session. Pages that open "in a new tab" stack on top, so Back returns to your exact spot. */
@@ -135,10 +137,10 @@ class Browser(private val activity: Activity, private val say: (String) -> Unit)
     fun topOrHome() {
         val web = current?.top
         if (web == null) { home(); return }
-        web.evaluateJavascript(
-            "(function(){var e=document.scrollingElement;if(e&&e.scrollTop>40){window.scrollTo({top:0,behavior:'smooth'});return 1}return 0})()",
-        ) { if (it != "1") home() }
+        web.evaluateJavascript(Web.TO_TOP) { if (it != "1") home() }
     }
+
+    fun top() { current?.top?.evaluateJavascript(Web.TO_TOP, null) }
 
     fun reload() {
         val tab = current ?: return
@@ -192,15 +194,16 @@ class Browser(private val activity: Activity, private val say: (String) -> Unit)
     }
 
     private fun darken(web: WebView, on: Boolean) {
-        // Sites with their own dark theme use it; others get darkened. Photos and artwork keep their colours.
+        // A site's own dark theme is always asked for (see themes.xml). This recolours sites that don't have one.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, on)
         }
+        // Pages that set no background expect white behind their dark text.
+        web.setBackgroundColor(if (on || web.url == null) BACKGROUND else Color.WHITE)
     }
 
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
     private fun create(tab: Tab): WebView = WebView(activity).apply {
-        setBackgroundColor(BACKGROUND)
         layoutParams = LayoutParams(MATCH_PARENT, MATCH_PARENT)
         settings.apply {
             javaScriptEnabled = true
@@ -214,6 +217,9 @@ class Browser(private val activity: Activity, private val say: (String) -> Unit)
             setSupportMultipleWindows(true)
         }
         darken(this, tab.site.darken)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(this, Web.FREE_SCROLL, STICKY_SITES)
+        }
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true) // some logins need it
 
         var x = 0f
@@ -253,6 +259,8 @@ class Browser(private val activity: Activity, private val say: (String) -> Unit)
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view === tab.top) tab.url = url
         }
+
+        override fun onPageCommitVisible(view: WebView, url: String) = darken(view, tab.site.darken)
 
         override fun onPageFinished(view: WebView, url: String) {
             if (view === tab.top) tab.title = view.title ?: ""
@@ -328,5 +336,7 @@ class Browser(private val activity: Activity, private val say: (String) -> Unit)
         const val BACKGROUND = 0xFF0E0E10.toInt()
         /** Tabs kept fully loaded; older ones are parked and come back where they were. */
         const val MAX_LIVE = 4
+        /** Sites where dragging can get stuck; see [Web.FREE_SCROLL]. */
+        val STICKY_SITES = setOf("https://artstation.com", "https://*.artstation.com")
     }
 }

@@ -86,4 +86,38 @@ class ModelTest {
         val tags = Web.metaTags("<meta property=og:title content='Study 9'><meta property=og:image content=/9.jpg><meta data-content=no name=description content=Yes>")
         assertEquals(mapOf("og:title" to "Study 9", "og:image" to "/9.jpg", "description" to "Yes"), tags)
     }
+
+    @Test fun `every starting site has its page icons`() = Library.DEFAULT.sites.forEach {
+        assertEquals(it.name, siteKey(it.url), siteKey(it.popularPage!!))
+        assertEquals(it.name, siteKey(it.url), siteKey(fillSearch(it.searchPage!!, "red & blue café")))
+    }
+
+    @Test fun `search words are safe in an address`() =
+        assertEquals("https://dribbble.com/search/red%20%26%20blue%2Fcaf%C3%A9", fillSearch("https://dribbble.com/search/%s", " red & blue/café "))
+
+    @Test fun `a results page teaches the search icon`() {
+        assertEquals("https://a.com/find?type=x&q=%s&page=1", searchPattern("https://a.com/find?type=x&q=cats&page=1"))
+        assertEquals("https://a.com/search/%s", searchPattern("https://a.com/search/big%20cats"))
+        assertEquals("https://a.com/search/%s/", searchPattern("https://a.com/search/cats/"))
+        assertEquals("https://a.com/explore", searchPattern("https://a.com/explore"))
+    }
+
+    @Test fun `your own pages survive, and win over the built-in ones`() {
+        val site = Site("x", "ArtStation", "https://www.artstation.com/", darken = true, popular = "https://www.artstation.com/channels/fantasy")
+        val back = Library.fromJson(JSONObject(Library(listOf(site)).toJson().toString())).sites[0]
+        assertEquals(site, back)
+        assertEquals("https://www.artstation.com/channels/fantasy", back.popularPage)
+        assertNull(Site("y", "Are.na", "https://are.na/").popularPage)
+    }
+
+    @Test fun `the old everywhere-dark setting is dropped once`() {
+        val old = JSONObject("""{"version":1,"sites":[{"id":"a","name":"A","url":"https://a.com/","darken":true}]}""")
+        assertEquals(false, Library.fromJson(old).sites[0].darken)
+    }
+
+    @Test fun `the front page of a saved link`() {
+        assertEquals("https://www.a.com/", rootOf("https://www.a.com/x/y?z=1"))
+        assertEquals("https://a.com/", rootOf("https://a.com?z=/1"))
+        assertEquals("https://a.com/", rootOf("https://a.com"))
+    }
 }
