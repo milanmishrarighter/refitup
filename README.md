@@ -26,3 +26,5 @@ Print-ready booklets and a store for your references — as an Android app and a
 
 Signing: the `FOLIO_SIGNING` env var/secret (`password:base64-keystore`), or `keystore.properties`
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), otherwise the debug key.
+
+**[References](references/)** is a separate Android app in this repo, with its own build.

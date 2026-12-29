@@ -1,0 +1,50 @@
+name: References app
+
+on:
+  push:
+    branches: [ccr-c8d1dd76-yab3oo, main]
+    paths: ["references/**", ".github/workflows/references.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: references
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Test and build APK
+        env:
+          FOLIO_SIGNING: ${{ secrets.FOLIO_SIGNING }}
+        run: |
+          export VERSION_CODE=$(( ${{ github.run_number }} + 1 ))
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk references.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: references-apk
+          path: references/references.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.FOLIO_SIGNING != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::FOLIO_SIGNING secret is missing - APK built with a throwaway key and not published."
+            exit 0
+          fi
+          # Never --latest: releases/latest/download/ref-u-up.apk has to keep pointing at ref-u-up.
+          gh release create "references-v1.0.$VERSION_CODE" references.apk \
+            --title "References 1.0.$VERSION_CODE" \
+            --notes "Built from ${GITHUB_SHA::7}. Install references.apk on your phone; it updates the existing app." \
+            --target "$GITHUB_SHA" --latest=false

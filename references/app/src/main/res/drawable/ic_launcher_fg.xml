@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small masonry grid with one tile saved. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M37,34h12a4,4 0 0 1 4,4v18a4,4 0 0 1 -4,4h-12a4,4 0 0 1 -4,-4v-18a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.45" android:pathData="M37,64h12a4,4 0 0 1 4,4v2a4,4 0 0 1 -4,4h-12a4,4 0 0 1 -4,-4v-2a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.45" android:pathData="M61,34h10a4,4 0 0 1 4,4v2a4,4 0 0 1 -4,4h-10a4,4 0 0 1 -4,-4v-2a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M61,48h10a4,4 0 0 1 4,4v22l-9,-6l-9,6v-22a4,4 0 0 1 4,-4z" />
+</vector>
